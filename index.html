@@ -6,172 +6,322 @@
   <title>Тетрис</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+
     * { margin: 0; padding: 0; box-sizing: border-box; }
 
     body {
-      background: #0f0f1a;
+      background: #050510;
+      min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
-      min-height: 100vh;
-      font-family: 'Segoe UI', Arial, sans-serif;
+      justify-content: flex-start;
+      font-family: 'Orbitron', monospace;
       color: #fff;
       overflow: hidden;
       touch-action: none;
       user-select: none;
     }
 
+    /* Animated background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 20% 50%, rgba(120, 40, 200, 0.15) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 20%, rgba(0, 200, 255, 0.1) 0%, transparent 50%),
+        radial-gradient(ellipse at 60% 80%, rgba(255, 0, 100, 0.1) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    #app {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ── HEADER ── */
     #header {
+      width: 100%;
+      max-width: 420px;
       display: flex;
       justify-content: space-around;
-      width: 100%;
-      max-width: 380px;
-      padding: 10px 16px;
-      background: #1a1a2e;
-      border-bottom: 1px solid #333;
+      padding: 10px 8px 6px;
+      background: rgba(255,255,255,0.03);
+      border-bottom: 1px solid rgba(255,255,255,0.06);
     }
 
-    .stat { text-align: center; }
-    .stat-label { font-size: 10px; color: #888; text-transform: uppercase; letter-spacing: 1px; }
-    .stat-value { font-size: 22px; font-weight: bold; color: #e94560; }
+    .stat {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
 
+    .stat-label {
+      font-size: 8px;
+      color: rgba(255,255,255,0.4);
+      letter-spacing: 2px;
+    }
+
+    .stat-value {
+      font-size: 18px;
+      font-weight: 900;
+      color: #00f5ff;
+      text-shadow: 0 0 10px rgba(0,245,255,0.8);
+    }
+
+    #timer-value { color: #ff6b35; text-shadow: 0 0 10px rgba(255,107,53,0.8); }
+
+    /* ── GAME AREA ── */
     #game-wrapper {
       display: flex;
-      gap: 10px;
-      padding: 10px;
-      align-items: flex-start;
       justify-content: center;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 10px;
       width: 100%;
     }
 
-    canvas { display: block; image-rendering: pixelated; }
+    #board-wrap {
+      position: relative;
+      flex-shrink: 0;
+    }
 
-    #board-canvas { border: 2px solid #e94560; border-radius: 2px; }
+    #board-canvas {
+      display: block;
+      border-radius: 4px;
+      box-shadow:
+        0 0 0 1px rgba(0,245,255,0.3),
+        0 0 20px rgba(0,245,255,0.15),
+        0 0 60px rgba(0,245,255,0.05);
+    }
 
     #sidebar {
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 10px;
+      padding-top: 4px;
     }
 
     .side-label {
-      font-size: 10px;
-      color: #888;
-      text-transform: uppercase;
-      letter-spacing: 1px;
+      font-size: 8px;
+      color: rgba(255,255,255,0.4);
+      letter-spacing: 2px;
     }
 
-    #next-canvas { border: 1px solid #333; border-radius: 2px; }
+    #next-canvas {
+      border-radius: 4px;
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.1);
+    }
 
+    .side-box {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 8px;
+      padding: 8px 10px;
+      text-align: center;
+      width: 100%;
+    }
+
+    .side-box .side-label { margin-bottom: 4px; display: block; }
+    .side-box .side-val {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ff6bff;
+      text-shadow: 0 0 8px rgba(255,107,255,0.8);
+    }
+
+    /* ── CONTROLS ── */
     #controls {
       display: grid;
-      grid-template-columns: repeat(3, 64px);
-      grid-template-rows: repeat(2, 58px);
+      grid-template-columns: repeat(3, 62px);
+      grid-template-rows: repeat(2, 56px);
       gap: 8px;
-      padding: 8px 16px 16px;
-      margin: 0 auto;
+      margin: 6px auto 10px;
     }
 
     .btn {
-      height: 58px;
       border-radius: 14px;
-      border: 1px solid #333;
-      background: #1a1a2e;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.05);
       color: #fff;
-      font-size: 24px;
+      font-size: 22px;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
       -webkit-tap-highlight-color: transparent;
-      transition: background 0.08s, transform 0.08s;
+      transition: background 0.08s, box-shadow 0.08s, transform 0.08s;
+      backdrop-filter: blur(4px);
     }
-    .btn:active { background: #e94560; transform: scale(0.93); }
 
-    .btn-rotate { grid-column: 2; grid-row: 1; }
+    .btn:active {
+      background: rgba(0,245,255,0.2);
+      box-shadow: 0 0 12px rgba(0,245,255,0.4);
+      transform: scale(0.91);
+    }
+
+    .btn-rotate { grid-column: 2; grid-row: 1; font-size: 20px; }
     .btn-left   { grid-column: 1; grid-row: 2; }
     .btn-down   { grid-column: 2; grid-row: 2; }
     .btn-right  { grid-column: 3; grid-row: 2; }
 
+    /* ── OVERLAY ── */
     #overlay {
       position: fixed;
       inset: 0;
-      background: rgba(0,0,0,0.88);
+      background: rgba(5,5,16,0.92);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 14px;
-      z-index: 10;
+      gap: 18px;
+      z-index: 20;
+      backdrop-filter: blur(6px);
     }
 
-    #overlay h2 { font-size: 32px; color: #e94560; letter-spacing: 2px; }
-    #overlay .sub { font-size: 15px; color: #aaa; }
-    #overlay .final-score { font-size: 28px; font-weight: bold; color: #fff; }
+    #overlay h1 {
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 4px;
+      color: #00f5ff;
+      text-shadow: 0 0 20px rgba(0,245,255,0.9), 0 0 60px rgba(0,245,255,0.4);
+    }
+
+    #overlay .sub {
+      font-size: 10px;
+      color: rgba(255,255,255,0.4);
+      letter-spacing: 3px;
+    }
+
+    #final-score {
+      font-size: 32px;
+      font-weight: 900;
+      color: #ff6b35;
+      text-shadow: 0 0 20px rgba(255,107,53,0.9);
+    }
+
+    .diff-label {
+      font-size: 9px;
+      color: rgba(255,255,255,0.4);
+      letter-spacing: 2px;
+      margin-bottom: 4px;
+    }
+
+    #diff-buttons {
+      display: flex;
+      gap: 10px;
+    }
+
+    .diff-btn {
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.05);
+      color: #fff;
+      font-family: 'Orbitron', monospace;
+      font-size: 10px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .diff-btn.easy   { border-color: rgba(0,255,100,0.4); }
+    .diff-btn.medium { border-color: rgba(255,200,0,0.4); }
+    .diff-btn.hard   { border-color: rgba(255,50,50,0.4); }
+
+    .diff-btn.selected.easy   { background: rgba(0,255,100,0.2); box-shadow: 0 0 12px rgba(0,255,100,0.4); color: #00ff64; }
+    .diff-btn.selected.medium { background: rgba(255,200,0,0.2); box-shadow: 0 0 12px rgba(255,200,0,0.4); color: #ffc800; }
+    .diff-btn.selected.hard   { background: rgba(255,50,50,0.2);  box-shadow: 0 0 12px rgba(255,50,50,0.4);  color: #ff3232; }
 
     #start-btn {
-      margin-top: 8px;
       padding: 14px 48px;
-      background: #e94560;
+      background: linear-gradient(135deg, #00f5ff, #7b2fff);
       color: #fff;
       border: none;
       border-radius: 14px;
-      font-size: 18px;
-      font-weight: bold;
+      font-family: 'Orbitron', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 2px;
       cursor: pointer;
-      letter-spacing: 0.5px;
+      box-shadow: 0 0 24px rgba(0,245,255,0.4);
+      transition: opacity 0.15s, transform 0.1s;
     }
-    #start-btn:active { opacity: 0.85; }
+
+    #start-btn:active { opacity: 0.85; transform: scale(0.97); }
   </style>
 </head>
 <body>
+<div id="app">
+  <div id="header">
+    <div class="stat">
+      <div class="stat-label">СЧЁТ</div>
+      <div class="stat-value" id="score">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">УРОВЕНЬ</div>
+      <div class="stat-value" id="level">1</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">ВРЕМЯ</div>
+      <div class="stat-value" id="timer-value" style="color:#ff6b35;text-shadow:0 0 10px rgba(255,107,53,.8)">0:00</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">ЛИНИИ</div>
+      <div class="stat-value" id="lines">0</div>
+    </div>
+  </div>
 
-<div id="header">
-  <div class="stat">
-    <div class="stat-label">Счёт</div>
-    <div class="stat-value" id="score">0</div>
+  <div id="game-wrapper">
+    <div id="board-wrap">
+      <canvas id="board-canvas"></canvas>
+    </div>
+    <div id="sidebar">
+      <div class="side-label">NEXT</div>
+      <canvas id="next-canvas"></canvas>
+      <div class="side-box" style="margin-top:6px">
+        <span class="side-label">РЕКОРД</span>
+        <div class="side-val" id="best">0</div>
+      </div>
+    </div>
   </div>
-  <div class="stat">
-    <div class="stat-label">Уровень</div>
-    <div class="stat-value" id="level">1</div>
-  </div>
-  <div class="stat">
-    <div class="stat-label">Линии</div>
-    <div class="stat-value" id="lines">0</div>
+
+  <div id="controls">
+    <button class="btn btn-rotate" id="btn-rotate">↻</button>
+    <button class="btn btn-left"   id="btn-left">◀</button>
+    <button class="btn btn-down"   id="btn-down">▼</button>
+    <button class="btn btn-right"  id="btn-right">▶</button>
   </div>
 </div>
 
-<div id="game-wrapper">
-  <canvas id="board-canvas"></canvas>
-  <div id="sidebar">
-    <div class="side-label">Next</div>
-    <canvas id="next-canvas"></canvas>
-  </div>
-</div>
-
-<div id="controls">
-  <button class="btn btn-rotate" id="btn-rotate">↻</button>
-  <button class="btn btn-left"   id="btn-left">◀</button>
-  <button class="btn btn-down"   id="btn-down">▼</button>
-  <button class="btn btn-right"  id="btn-right">▶</button>
-</div>
-
+<!-- OVERLAY -->
 <div id="overlay">
-  <h2>🟥 ТЕТРИС</h2>
-  <div class="sub">Собирай линии, набирай очки!</div>
-  <div class="final-score" id="final-score" style="display:none"></div>
-  <button id="start-btn">Начать игру</button>
+  <h1 id="overlay-title">ТЕТРИС</h1>
+  <div class="sub" id="overlay-sub">КЛАССИЧЕСКАЯ ИГРА</div>
+  <div id="final-score" style="display:none"></div>
+  <div class="diff-label">СЛОЖНОСТЬ</div>
+  <div id="diff-buttons">
+    <button class="diff-btn easy"   data-diff="easy">ЛЕГКО</button>
+    <button class="diff-btn medium selected" data-diff="medium">СРЕДНЕ</button>
+    <button class="diff-btn hard"   data-diff="hard">ХАРДКОР</button>
+  </div>
+  <button id="start-btn">▶ СТАРТ</button>
 </div>
 
 <script>
-  if (window.Telegram?.WebApp) {
-    Telegram.WebApp.ready();
-    Telegram.WebApp.expand();
-  }
+  if (window.Telegram?.WebApp) { Telegram.WebApp.ready(); Telegram.WebApp.expand(); }
 
   const COLS = 10, ROWS = 20;
-  const BLOCK = Math.floor(Math.min(window.innerWidth * 0.56, 200) / COLS);
+  const BLOCK = Math.floor(Math.min(window.innerWidth * 0.55, 190) / COLS);
 
   const boardCanvas = document.getElementById('board-canvas');
   boardCanvas.width  = COLS * BLOCK;
@@ -179,248 +329,245 @@
   const ctx = boardCanvas.getContext('2d');
 
   const nextCanvas = document.getElementById('next-canvas');
-  nextCanvas.width  = 4 * BLOCK;
-  nextCanvas.height = 4 * BLOCK;
+  nextCanvas.width = nextCanvas.height = 4 * BLOCK;
   const nctx = nextCanvas.getContext('2d');
 
-  const COLORS = [
-    null,
-    '#00f0f0', // I
-    '#0000f0', // J
-    '#f0a000', // L
-    '#f0f000', // O
-    '#00f000', // S
-    '#a000f0', // T
-    '#f00000', // Z
-  ];
+  const COLORS = [null,'#00f0f0','#4040ff','#ff8800','#ffff00','#00ff00','#cc00ff','#ff2020'];
+  const GLOW   = [null,'#00f0f0','#4040ff','#ff8800','#ffff00','#00ff00','#cc00ff','#ff2020'];
 
   const SHAPES = [
     null,
-    [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]], // I
-    [[2,0,0],[2,2,2],[0,0,0]],                   // J
-    [[0,0,3],[3,3,3],[0,0,0]],                   // L
-    [[4,4],[4,4]],                               // O
-    [[0,5,5],[5,5,0],[0,0,0]],                   // S
-    [[0,6,0],[6,6,6],[0,0,0]],                   // T
-    [[7,7,0],[0,7,7],[0,0,0]],                   // Z
+    [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
+    [[2,0,0],[2,2,2],[0,0,0]],
+    [[0,0,3],[3,3,3],[0,0,0]],
+    [[4,4],[4,4]],
+    [[0,5,5],[5,5,0],[0,0,0]],
+    [[0,6,0],[6,6,6],[0,0,0]],
+    [[7,7,0],[0,7,7],[0,0,0]],
   ];
+
+  const SPEEDS = { easy: 900, medium: 550, hard: 180 };
+  let difficulty = 'medium';
+  let best = +localStorage.getItem('tetris_best') || 0;
+  document.getElementById('best').textContent = best.toLocaleString();
 
   let board, piece, nextPiece, score, level, lines;
   let dropCounter, dropInterval, lastTime, rafId, running;
+  let startTs, timerInterval;
 
-  function newBoard() {
-    return Array.from({length: ROWS}, () => new Array(COLS).fill(0));
-  }
+  // Difficulty selector
+  document.querySelectorAll('.diff-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      difficulty = btn.dataset.diff;
+    });
+  });
+
+  function newBoard() { return Array.from({length:ROWS}, () => new Array(COLS).fill(0)); }
 
   function randomPiece() {
     const t = Math.floor(Math.random() * 7) + 1;
     const shape = SHAPES[t].map(r => [...r]);
-    return { t, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
+    return { t, shape, x: Math.floor(COLS/2) - Math.floor(shape[0].length/2), y: 0 };
   }
 
-  function collides(b, p, dx = 0, dy = 0, shape = p.shape) {
-    for (let r = 0; r < shape.length; r++)
-      for (let c = 0; c < shape[r].length; c++)
+  function collides(b, p, dx=0, dy=0, shape=p.shape) {
+    for (let r=0; r<shape.length; r++)
+      for (let c=0; c<shape[r].length; c++)
         if (shape[r][c]) {
-          const nx = p.x + c + dx, ny = p.y + r + dy;
-          if (ny >= ROWS || nx < 0 || nx >= COLS || (ny >= 0 && b[ny][nx])) return true;
+          const nx=p.x+c+dx, ny=p.y+r+dy;
+          if (ny>=ROWS || nx<0 || nx>=COLS || (ny>=0 && b[ny][nx])) return true;
         }
     return false;
   }
 
-  function rotate(shape) {
-    const R = shape.length, C = shape[0].length;
-    const out = Array.from({length: C}, () => new Array(R).fill(0));
-    for (let r = 0; r < R; r++)
-      for (let c = 0; c < C; c++)
-        out[c][R - 1 - r] = shape[r][c];
-    return out;
+  function rotate(s) {
+    const R=s.length, C=s[0].length;
+    const o=Array.from({length:C},()=>new Array(R).fill(0));
+    for(let r=0;r<R;r++) for(let c=0;c<C;c++) o[c][R-1-r]=s[r][c];
+    return o;
   }
 
   function merge() {
-    for (let r = 0; r < piece.shape.length; r++)
-      for (let c = 0; c < piece.shape[r].length; c++)
-        if (piece.shape[r][c]) board[piece.y + r][piece.x + c] = piece.shape[r][c];
+    for(let r=0;r<piece.shape.length;r++)
+      for(let c=0;c<piece.shape[r].length;c++)
+        if(piece.shape[r][c]) board[piece.y+r][piece.x+c]=piece.shape[r][c];
   }
 
   function clearLines() {
-    let cleared = 0;
-    for (let r = ROWS - 1; r >= 0; ) {
-      if (board[r].every(v => v)) {
-        board.splice(r, 1);
-        board.unshift(new Array(COLS).fill(0));
-        cleared++;
-      } else r--;
+    let cleared=0;
+    for(let r=ROWS-1;r>=0;) {
+      if(board[r].every(v=>v)) { board.splice(r,1); board.unshift(new Array(COLS).fill(0)); cleared++; }
+      else r--;
     }
-    if (!cleared) return;
-    const pts = [0, 100, 300, 500, 800];
-    score += (pts[cleared] || 800) * level;
+    if(!cleared) return;
+    const pts=[0,100,300,500,800];
+    score += (pts[cleared]||800) * level;
     lines += cleared;
-    level = Math.floor(lines / 10) + 1;
-    dropInterval = Math.max(80, 1000 - (level - 1) * 85);
+    level = Math.floor(lines/10)+1;
+    dropInterval = Math.max(60, SPEEDS[difficulty] - (level-1)*50);
     updateUI();
-    if (window.Telegram?.WebApp?.HapticFeedback)
-      Telegram.WebApp.HapticFeedback.impactOccurred('light');
+    if(window.Telegram?.WebApp?.HapticFeedback)
+      Telegram.WebApp.HapticFeedback.impactOccurred('medium');
   }
 
   function drop() {
-    if (!running) return;
-    if (collides(board, piece, 0, 1)) {
-      merge();
-      clearLines();
-      piece = nextPiece;
-      nextPiece = randomPiece();
-      if (collides(board, piece)) { endGame(); return; }
-    } else {
-      piece.y++;
-    }
-    dropCounter = 0;
+    if(!running) return;
+    if(collides(board, piece, 0, 1)) {
+      merge(); clearLines();
+      piece = nextPiece; nextPiece = randomPiece();
+      if(collides(board, piece)) { endGame(); return; }
+    } else piece.y++;
+    dropCounter=0;
   }
 
-  function moveLeft()  { if (running && !collides(board, piece, -1, 0)) piece.x--; }
-  function moveRight() { if (running && !collides(board, piece, 1, 0))  piece.x++; }
-
+  function moveLeft()  { if(running && !collides(board,piece,-1,0)) piece.x--; }
+  function moveRight() { if(running && !collides(board,piece, 1,0)) piece.x++; }
   function rotatePiece() {
-    if (!running) return;
-    const rot = rotate(piece.shape);
-    const kicks = [0, -1, 1, -2, 2];
-    for (const k of kicks) {
-      if (!collides(board, piece, k, 0, rot)) {
-        piece.shape = rot;
-        piece.x += k;
-        return;
-      }
+    if(!running) return;
+    const rot=rotate(piece.shape);
+    for(const k of [0,-1,1,-2,2]) {
+      if(!collides(board,piece,k,0,rot)) { piece.shape=rot; piece.x+=k; return; }
     }
   }
 
-  function drawBlock(c, x, y, color, size) {
+  function drawBlock(c, x, y, t, size) {
+    const color = COLORS[t], glow = GLOW[t];
+    c.shadowColor = glow;
+    c.shadowBlur = 8;
     c.fillStyle = color;
-    c.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-    c.fillStyle = 'rgba(255,255,255,0.25)';
-    c.fillRect(x * size + 1, y * size + 1, size - 2, 3);
-    c.fillStyle = 'rgba(0,0,0,0.2)';
-    c.fillRect(x * size + 1, y * size + size - 4, size - 2, 3);
+    c.fillRect(x*size+1, y*size+1, size-2, size-2);
+    c.shadowBlur = 0;
+    // highlight
+    c.fillStyle = 'rgba(255,255,255,0.3)';
+    c.fillRect(x*size+1, y*size+1, size-2, 3);
+    c.fillRect(x*size+1, y*size+1, 3, size-2);
+    // shadow edge
+    c.fillStyle = 'rgba(0,0,0,0.3)';
+    c.fillRect(x*size+1, y*size+size-4, size-2, 3);
   }
 
   function ghostY() {
     let gy = piece.y;
-    while (!collides(board, { ...piece, y: gy + 1 })) gy++;
+    while(!collides(board,{...piece,y:gy+1})) gy++;
     return gy;
   }
 
   function draw() {
-    ctx.fillStyle = '#0a0a14';
-    ctx.fillRect(0, 0, boardCanvas.width, boardCanvas.height);
+    // background
+    ctx.fillStyle = '#060614';
+    ctx.fillRect(0,0,boardCanvas.width,boardCanvas.height);
 
-    ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+    // grid lines
+    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
     ctx.lineWidth = 0.5;
-    for (let r = 0; r < ROWS; r++)
-      for (let c = 0; c < COLS; c++)
-        ctx.strokeRect(c * BLOCK, r * BLOCK, BLOCK, BLOCK);
+    for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) ctx.strokeRect(c*BLOCK,r*BLOCK,BLOCK,BLOCK);
 
-    for (let r = 0; r < ROWS; r++)
-      for (let c = 0; c < COLS; c++)
-        if (board[r][c]) drawBlock(ctx, c, r, COLORS[board[r][c]], BLOCK);
+    // board blocks
+    for(let r=0;r<ROWS;r++)
+      for(let c=0;c<COLS;c++)
+        if(board[r][c]) drawBlock(ctx,c,r,board[r][c],BLOCK);
 
     // ghost
-    const gy = ghostY();
-    if (gy !== piece.y) {
-      for (let r = 0; r < piece.shape.length; r++)
-        for (let c = 0; c < piece.shape[r].length; c++)
-          if (piece.shape[r][c]) {
-            ctx.fillStyle = 'rgba(255,255,255,0.08)';
-            ctx.fillRect((piece.x+c)*BLOCK+1, (gy+r)*BLOCK+1, BLOCK-2, BLOCK-2);
+    const gy=ghostY();
+    if(gy!==piece.y)
+      for(let r=0;r<piece.shape.length;r++)
+        for(let c=0;c<piece.shape[r].length;c++)
+          if(piece.shape[r][c]) {
+            ctx.fillStyle='rgba(255,255,255,0.07)';
+            ctx.fillRect((piece.x+c)*BLOCK+1,(gy+r)*BLOCK+1,BLOCK-2,BLOCK-2);
           }
-    }
 
     // active piece
-    for (let r = 0; r < piece.shape.length; r++)
-      for (let c = 0; c < piece.shape[r].length; c++)
-        if (piece.shape[r][c]) drawBlock(ctx, piece.x+c, piece.y+r, COLORS[piece.shape[r][c]], BLOCK);
+    for(let r=0;r<piece.shape.length;r++)
+      for(let c=0;c<piece.shape[r].length;c++)
+        if(piece.shape[r][c]) drawBlock(ctx,piece.x+c,piece.y+r,piece.shape[r][c],BLOCK);
 
-    // next piece preview
-    nctx.fillStyle = '#0a0a14';
-    nctx.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
-    const nx = Math.floor((4 - nextPiece.shape[0].length) / 2);
-    const ny = Math.floor((4 - nextPiece.shape.length) / 2);
-    for (let r = 0; r < nextPiece.shape.length; r++)
-      for (let c = 0; c < nextPiece.shape[r].length; c++)
-        if (nextPiece.shape[r][c]) drawBlock(nctx, nx+c, ny+r, COLORS[nextPiece.shape[r][c]], BLOCK);
+    // next
+    nctx.fillStyle='#060614';
+    nctx.fillRect(0,0,nextCanvas.width,nextCanvas.height);
+    const nx=Math.floor((4-nextPiece.shape[0].length)/2);
+    const ny=Math.floor((4-nextPiece.shape.length)/2);
+    for(let r=0;r<nextPiece.shape.length;r++)
+      for(let c=0;c<nextPiece.shape[r].length;c++)
+        if(nextPiece.shape[r][c]) drawBlock(nctx,nx+c,ny+r,nextPiece.shape[r][c],BLOCK);
+  }
+
+  function pad(n) { return String(n).padStart(2,'0'); }
+
+  function updateTimer() {
+    const s = Math.floor((Date.now()-startTs)/1000);
+    document.getElementById('timer-value').textContent = `${Math.floor(s/60)}:${pad(s%60)}`;
   }
 
   function updateUI() {
     document.getElementById('score').textContent = score.toLocaleString();
     document.getElementById('level').textContent = level;
     document.getElementById('lines').textContent = lines;
+    if(score > best) {
+      best = score;
+      localStorage.setItem('tetris_best', best);
+      document.getElementById('best').textContent = best.toLocaleString();
+    }
   }
 
-  function loop(time = 0) {
-    const delta = time - lastTime;
-    lastTime = time;
-    dropCounter += delta;
-    if (dropCounter >= dropInterval) drop();
+  function loop(time=0) {
+    const delta=time-lastTime; lastTime=time;
+    dropCounter+=delta;
+    if(dropCounter>=dropInterval) drop();
     draw();
-    rafId = requestAnimationFrame(loop);
+    rafId=requestAnimationFrame(loop);
   }
 
   function startGame() {
-    cancelAnimationFrame(rafId);
-    board = newBoard();
-    score = 0; level = 1; lines = 0;
-    dropInterval = 1000; dropCounter = 0; lastTime = 0;
-    piece = randomPiece();
-    nextPiece = randomPiece();
-    running = true;
+    cancelAnimationFrame(rafId); clearInterval(timerInterval);
+    board=newBoard(); score=0; level=1; lines=0;
+    dropInterval=SPEEDS[difficulty]; dropCounter=0; lastTime=0;
+    piece=randomPiece(); nextPiece=randomPiece();
+    running=true; startTs=Date.now();
     updateUI();
-    document.getElementById('overlay').style.display = 'none';
-    document.getElementById('final-score').style.display = 'none';
-    rafId = requestAnimationFrame(loop);
+    document.getElementById('overlay').style.display='none';
+    document.getElementById('final-score').style.display='none';
+    timerInterval=setInterval(updateTimer,500);
+    rafId=requestAnimationFrame(loop);
   }
 
   function endGame() {
-    running = false;
-    cancelAnimationFrame(rafId);
-    const fs = document.getElementById('final-score');
-    fs.textContent = `Счёт: ${score.toLocaleString()}`;
-    fs.style.display = 'block';
-    document.getElementById('overlay').querySelector('h2').textContent = 'Игра окончена';
-    document.getElementById('overlay').querySelector('.sub').textContent = 'Попробуй ещё раз!';
-    document.getElementById('start-btn').textContent = 'Играть снова';
-    document.getElementById('overlay').style.display = 'flex';
+    running=false; cancelAnimationFrame(rafId); clearInterval(timerInterval);
+    if(window.Telegram?.WebApp?.HapticFeedback)
+      Telegram.WebApp.HapticFeedback.notificationOccurred('error');
+    const fs=document.getElementById('final-score');
+    fs.textContent=`${score.toLocaleString()} очков`;
+    fs.style.display='block';
+    document.getElementById('overlay-title').textContent='GAME OVER';
+    document.getElementById('overlay-sub').textContent='ПОПРОБУЙ ЕЩЁ РАЗ';
+    document.getElementById('start-btn').textContent='▶ СНОВА';
+    document.getElementById('overlay').style.display='flex';
   }
 
-  // Buttons
   document.getElementById('start-btn').addEventListener('click', startGame);
 
   function holdAction(fn) {
     fn();
-    let t = setTimeout(function repeat() { fn(); t = setTimeout(repeat, 60); }, 220);
-    return () => clearTimeout(t);
+    let t=setTimeout(function r(){fn();t=setTimeout(r,60);},200);
+    return ()=>clearTimeout(t);
   }
 
-  ['btn-left','btn-right','btn-down'].forEach(id => {
-    const btn = document.getElementById(id);
+  ['btn-left','btn-right','btn-down'].forEach(id=>{
+    const btn=document.getElementById(id);
     let cancel;
-    const fn = id === 'btn-left' ? moveLeft : id === 'btn-right' ? moveRight : drop;
-    btn.addEventListener('pointerdown', e => { e.preventDefault(); cancel = holdAction(fn); });
-    btn.addEventListener('pointerup',   () => cancel && cancel());
-    btn.addEventListener('pointerleave',() => cancel && cancel());
+    const fn=id==='btn-left'?moveLeft:id==='btn-right'?moveRight:drop;
+    btn.addEventListener('pointerdown',e=>{e.preventDefault();cancel=holdAction(fn);});
+    btn.addEventListener('pointerup',()=>cancel&&cancel());
+    btn.addEventListener('pointerleave',()=>cancel&&cancel());
   });
 
-  document.getElementById('btn-rotate').addEventListener('pointerdown', e => {
-    e.preventDefault(); rotatePiece();
-  });
+  document.getElementById('btn-rotate').addEventListener('pointerdown',e=>{e.preventDefault();rotatePiece();});
 
-  // Keyboard
-  const keyMap = {
-    ArrowLeft:  moveLeft,
-    ArrowRight: moveRight,
-    ArrowDown:  drop,
-    ArrowUp:    rotatePiece,
-    ' ':        rotatePiece,
-  };
-  document.addEventListener('keydown', e => {
-    if (keyMap[e.key]) { e.preventDefault(); keyMap[e.key](); }
+  document.addEventListener('keydown',e=>{
+    const m={ArrowLeft:moveLeft,ArrowRight:moveRight,ArrowDown:drop,ArrowUp:rotatePiece,' ':rotatePiece};
+    if(m[e.key]){e.preventDefault();m[e.key]();}
   });
 </script>
 </body>
