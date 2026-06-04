@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Змейка</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0a1a0a;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-family: 'Press Start 2P', monospace;
+      color: #33ff33;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+    }
+    #header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 18px;
+      background: #061006;
+      border-bottom: 2px solid #1a3a1a;
+    }
+    .lbl { font-size: 6px; color: #1a7a1a; margin-bottom: 3px; }
+    .val { font-size: 14px; }
+    #wrap { padding: 10px 10px 4px; width: 100%; display: flex; justify-content: center; }
+    canvas {
+      display: block;
+      image-rendering: pixelated;
+      border: 2px solid #1a4a1a;
+      box-shadow: 0 0 16px rgba(51,255,51,0.1), inset 0 0 40px rgba(0,10,0,0.6);
+    }
+    #controls {
+      display: grid;
+      grid-template-columns: repeat(3, 62px);
+      grid-template-rows: repeat(2, 56px);
+      gap: 6px;
+      margin: 6px auto 0;
+    }
+    .btn {
+      border-radius: 8px;
+      border: 2px solid #1a4a1a;
+      background: #061006;
+      color: #33ff33;
+      font-size: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn:active { background: #0f2a0f; }
+    .btn-up    { grid-column: 2; grid-row: 1; }
+    .btn-left  { grid-column: 1; grid-row: 2; }
+    .btn-down  { grid-column: 2; grid-row: 2; }
+    .btn-right { grid-column: 3; grid-row: 2; }
+    #overlay {
+      position: fixed; inset: 0;
+      background: rgba(6,16,6,0.96);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 20px; z-index: 10;
+    }
+    #overlay h2 { font-size: 20px; letter-spacing: 3px; }
+    .sub { font-size: 7px; color: #1a7a1a; letter-spacing: 2px; }
+    #final { font-size: 11px; color: #ffff33; display: none; }
+    #start-btn {
+      padding: 12px 28px;
+      background: #0f2a0f;
+      border: 2px solid #33ff33;
+      color: #33ff33;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 9px;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+    #start-btn:active { background: #1a3a1a; }
+  </style>
+</head>
+<body>
+  <div id="header">
+    <div><div class="lbl">SCORE</div><div class="val" id="score">0</div></div>
+    <div style="font-size:8px;color:#1a7a1a">■ SNAKE ■</div>
+    <div style="text-align:right"><div class="lbl">BEST</div><div class="val" id="best">0</div></div>
+  </div>
+  <div id="wrap"><canvas id="c"></canvas></div>
+  <div id="controls">
+    <button class="btn btn-up"    id="btn-up">▲</button>
+    <button class="btn btn-left"  id="btn-left">◀</button>
+    <button class="btn btn-down"  id="btn-down">▼</button>
+    <button class="btn btn-right" id="btn-right">▶</button>
+  </div>
+  <div id="overlay">
+    <h2>SNAKE</h2>
+    <div class="sub">▶ NOKIA EDITION ◀</div>
+    <div id="final"></div>
+    <button id="start-btn">[ СТАРТ ]</button>
+  </div>
+<script>
+  if (window.Telegram?.WebApp) { Telegram.WebApp.ready(); Telegram.WebApp.expand(); }
+
+  const GRID = 20;
+  const avail = Math.min(window.innerWidth - 20, window.innerHeight - 230);
+  const CELL = Math.floor(avail / GRID);
+  const SZ = GRID * CELL;
+  const DPR = window.devicePixelRatio || 1;
+
+  const canvas = document.getElementById('c');
+  canvas.style.width = SZ + 'px'; canvas.style.height = SZ + 'px';
+  canvas.width = SZ * DPR; canvas.height = SZ * DPR;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(DPR, DPR);
+
+  let snake, dir, nextDir, food, score, best, speed, timerId, running;
+  best = +localStorage.getItem('snake_best') || 0;
+  document.getElementById('best').textContent = best;
+
+  function spawnFood() {
+    let f;
+    do { f = { x: Math.floor(Math.random()*GRID), y: Math.floor(Math.random()*GRID) }; }
+    while (snake.some(p => p.x===f.x && p.y===f.y));
+    return f;
+  }
+
+  function drawEyes(p) {
+    ctx.fillStyle = '#061006';
+    if (dir.x===1)       { ctx.fillRect(p.x*CELL+CELL-6,p.y*CELL+3,2,2); ctx.fillRect(p.x*CELL+CELL-6,p.y*CELL+CELL-5,2,2); }
+    else if (dir.x===-1) { ctx.fillRect(p.x*CELL+4,p.y*CELL+3,2,2);      ctx.fillRect(p.x*CELL+4,p.y*CELL+CELL-5,2,2); }
+    else if (dir.y===-1) { ctx.fillRect(p.x*CELL+3,p.y*CELL+4,2,2);      ctx.fillRect(p.x*CELL+CELL-5,p.y*CELL+4,2,2); }
+    else                 { ctx.fillRect(p.x*CELL+3,p.y*CELL+CELL-6,2,2); ctx.fillRect(p.x*CELL+CELL-5,p.y*CELL+CELL-6,2,2); }
+  }
+
+  function draw() {
+    ctx.fillStyle = '#0a1a0a';
+    ctx.fillRect(0, 0, SZ, SZ);
+    ctx.fillStyle = '#0d220d';
+    for (let r=0;r<GRID;r++) for (let c=0;c<GRID;c++)
+      ctx.fillRect(c*CELL+Math.floor(CELL/2), r*CELL+Math.floor(CELL/2), 1, 1);
+    ctx.shadowColor = '#ff4444'; ctx.shadowBlur = 8;
+    ctx.fillStyle = '#ff4444';
+    ctx.fillRect(food.x*CELL+2, food.y*CELL+2, CELL-4, CELL-4);
+    ctx.fillStyle = 'rgba(255,255,255,0.3)';
+    ctx.fillRect(food.x*CELL+3, food.y*CELL+3, 3, 2);
+    ctx.shadowBlur = 0;
+    for (let i=snake.length-1;i>=0;i--) {
+      const p=snake[i];
+      ctx.shadowColor='#33ff33'; ctx.shadowBlur = i===0?10:4;
+      ctx.fillStyle = i===0?'#66ff66':(i%2===0?'#33cc33':'#2db82d');
+      ctx.fillRect(p.x*CELL+1, p.y*CELL+1, CELL-2, CELL-2);
+      ctx.shadowBlur=0;
+      if (i===0) drawEyes(p);
+    }
+  }
+
+  function step() {
+    dir = {...nextDir};
+    const head = { x:snake[0].x+dir.x, y:snake[0].y+dir.y };
+    if (head.x<0||head.x>=GRID||head.y<0||head.y>=GRID||snake.some(p=>p.x===head.x&&p.y===head.y)) { endGame(); return; }
+    snake.unshift(head);
+    if (head.x===food.x && head.y===food.y) {
+      score++;
+      if (score>best) { best=score; localStorage.setItem('snake_best',best); document.getElementById('best').textContent=best; }
+      document.getElementById('score').textContent=score;
+      food=spawnFood();
+      speed=Math.max(80,220-score*7);
+      clearInterval(timerId); timerId=setInterval(step,speed);
+      if (window.Telegram?.WebApp?.HapticFeedback) Telegram.WebApp.HapticFeedback.impactOccurred('light');
+    } else snake.pop();
+    draw();
+  }
+
+  function endGame() {
+    running=false; clearInterval(timerId);
+    if (window.Telegram?.WebApp?.HapticFeedback) Telegram.WebApp.HapticFeedback.notificationOccurred('error');
+    const fin=document.getElementById('final');
+    fin.textContent='SCORE: '+score; fin.style.display='block';
+    document.getElementById('overlay').querySelector('h2').textContent='GAME OVER';
+    document.getElementById('start-btn').textContent='[ СНОВА ]';
+    document.getElementById('overlay').style.display='flex';
+  }
+
+  function startGame() {
+    snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];
+    dir={x:1,y:0}; nextDir={x:1,y:0};
+    score=0; speed=220; running=true;
+    food=spawnFood();
+    document.getElementById('score').textContent='0';
+    document.getElementById('final').style.display='none';
+    document.getElementById('overlay').style.display='none';
+    clearInterval(timerId); timerId=setInterval(step,speed);
+    draw();
+  }
+
+  document.getElementById('start-btn').addEventListener('click',startGame);
+
+  const btnMap = {'btn-up':{x:0,y:-1},'btn-down':{x:0,y:1},'btn-left':{x:-1,y:0},'btn-right':{x:1,y:0}};
+  Object.entries(btnMap).forEach(([id,d])=>{
+    document.getElementById(id).addEventListener('pointerdown',e=>{
+      e.preventDefault();
+      if (!running||( d.x!==0&&d.x===-dir.x)||(d.y!==0&&d.y===-dir.y)) return;
+      nextDir=d;
+    });
+  });
+
+  let swX,swY;
+  canvas.addEventListener('touchstart',e=>{swX=e.touches[0].clientX;swY=e.touches[0].clientY;},{passive:true});
+  canvas.addEventListener('touchend',e=>{
+    if (!running) return;
+    const dx=e.changedTouches[0].clientX-swX, dy=e.changedTouches[0].clientY-swY;
+    if (Math.abs(dx)<15&&Math.abs(dy)<15) return;
+    const d=Math.abs(dx)>Math.abs(dy)?(dx>0?{x:1,y:0}:{x:-1,y:0}):(dy>0?{x:0,y:1}:{x:0,y:-1});
+    if ((d.x!==0&&d.x===-dir.x)||(d.y!==0&&d.y===-dir.y)) return;
+    nextDir=d;
+  });
+
+  const keyMap={ArrowUp:{x:0,y:-1},ArrowDown:{x:0,y:1},ArrowLeft:{x:-1,y:0},ArrowRight:{x:1,y:0}};
+  document.addEventListener('keydown',e=>{
+    if (!keyMap[e.key]||!running) return; e.preventDefault();
+    const d=keyMap[e.key];
+    if ((d.x!==0&&d.x===-dir.x)||(d.y!==0&&d.y===-dir.y)) return;
+    nextDir=d;
+  });
+</script>
+</body>
+</html>
