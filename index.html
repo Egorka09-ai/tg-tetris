@@ -442,23 +442,26 @@
 
   function drawBlock(c, x, y, t, size) {
     const color = COLORS[t], glow = GLOW[t];
-    // solid block
-    c.fillStyle = color;
-    c.fillRect(x*size+1, y*size+1, size-2, size-2);
-    // thin glow outline only
+    const bx = x*size, by = y*size;
+    // glow shadow
     c.shadowColor = glow;
-    c.shadowBlur = 4;
-    c.strokeStyle = glow;
-    c.lineWidth = 0.5;
-    c.strokeRect(x*size+1.5, y*size+1.5, size-3, size-3);
+    c.shadowBlur = 10;
+    c.fillStyle = color;
+    c.fillRect(bx+1, by+1, size-2, size-2);
     c.shadowBlur = 0;
-    // top-left highlight
-    c.fillStyle = 'rgba(255,255,255,0.35)';
-    c.fillRect(x*size+1, y*size+1, size-2, 2);
-    c.fillRect(x*size+1, y*size+1, 2, size-2);
-    // bottom-right shadow
-    c.fillStyle = 'rgba(0,0,0,0.35)';
-    c.fillRect(x*size+1, y*size+size-3, size-2, 2);
+    // diagonal gradient for depth
+    const grad = c.createLinearGradient(bx, by, bx+size, by+size);
+    grad.addColorStop(0, 'rgba(255,255,255,0.22)');
+    grad.addColorStop(1, 'rgba(0,0,0,0.18)');
+    c.fillStyle = grad;
+    c.fillRect(bx+1, by+1, size-2, size-2);
+    // bright top+left edge
+    c.fillStyle = 'rgba(255,255,255,0.45)';
+    c.fillRect(bx+1, by+1, size-2, 1.5);
+    c.fillRect(bx+1, by+1, 1.5, size-2);
+    // dark bottom+right edge
+    c.fillStyle = 'rgba(0,0,0,0.3)';
+    c.fillRect(bx+1, by+size-2.5, size-2, 1.5);
   }
 
   function ghostY() {
