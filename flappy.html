@@ -8,24 +8,93 @@
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
-      overflow: hidden;
-      touch-action: none;
-      user-select: none;
+      overflow: hidden; touch-action: none; user-select: none;
       background: #70c5ce;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 100vw;
-      height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      width: 100vw; height: 100vh;
     }
     canvas { display: block; }
+    /* Shop */
+    #shop {
+      position: fixed; inset: 0; background: rgba(20,60,90,0.97);
+      display: none; flex-direction: column; align-items: center;
+      z-index: 30; overflow-y: auto; padding: 20px 14px 24px; gap: 10px;
+      font-family: Arial, sans-serif; color: #fff;
+    }
+    #shop.open { display: flex; }
+    #shop h2 { font-size: 14px; letter-spacing: 3px; margin-bottom: 2px; }
+    .shop-coins { font-size: 10px; color: #ffd700; margin-bottom: 6px; }
+    .shop-section { font-size: 8px; letter-spacing: 2px; color: rgba(255,255,255,0.4); width: 100%; text-align: left; margin-top: 6px; padding-bottom: 4px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .shop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+    .shop-item {
+      border: 1px solid rgba(255,255,255,0.15); border-radius: 12px;
+      padding: 10px 8px; text-align: center; cursor: pointer;
+      background: rgba(255,255,255,0.05);
+    }
+    .shop-item.owned  { border-color: rgba(255,255,255,0.35); }
+    .shop-item.active { border-color: #ffd700; background: rgba(255,215,0,0.08); }
+    .item-preview { width: 100%; height: 50px; border-radius: 8px; margin-bottom: 6px; display: block; }
+    .item-name  { font-size: 8px; color: rgba(255,255,255,0.8); margin-bottom: 4px; }
+    .item-price { font-size: 8px; color: #ffd700; }
+    .item-price.al { color: rgba(255,255,255,0.6); }
+    .item-price.fl { color: #7fff7f; }
+    #shop-close {
+      margin-top: 8px; padding: 12px 32px;
+      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+      color: rgba(255,255,255,0.6); font-size: 10px; letter-spacing: 2px;
+      cursor: pointer; border-radius: 10px; font-family: Arial, sans-serif;
+    }
   </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+
+<div id="shop">
+  <h2>🛒 МАГАЗИН</h2>
+  <div class="shop-coins">🪙 МОНЕТЫ: <span id="shop-coins-val">0</span></div>
+  <div class="shop-section">— СКИН ПТИЦЫ —</div>
+  <div class="shop-grid" id="bird-grid"></div>
+  <div class="shop-section">— ФОНОВОЕ НЕБО —</div>
+  <div class="shop-grid" id="sky-grid"></div>
+  <button id="shop-close">✕ ЗАКРЫТЬ</button>
+</div>
+
 <script>
   if (window.Telegram?.WebApp) { Telegram.WebApp.ready(); Telegram.WebApp.expand(); }
 
+  // ── Shop data ──────────────────────────────────────────────────
+  const BIRDS = [
+    { id:'yellow', name:'ЖЁЛТАЯ',   price:0,   body:'#ffd900', belly:'#ffec70', wing:'#ff9a00', beak:'#ff6600', eye:'#222' },
+    { id:'pink',   name:'РОЗОВАЯ',  price:60,  body:'#ff79b0', belly:'#ffb3d0', wing:'#e91e8c', beak:'#ff5252', eye:'#4a0020' },
+    { id:'blue',   name:'СИНЯЯ',    price:100, body:'#4fc3f7', belly:'#b3e5fc', wing:'#0288d1', beak:'#ff9800', eye:'#002244' },
+    { id:'ghost',  name:'ПРИЗРАК',  price:180, body:'rgba(255,255,255,0.85)', belly:'rgba(255,255,255,0.4)', wing:'rgba(200,200,255,0.7)', beak:'#aaa', eye:'#333' },
+  ];
+  const SKIES = [
+    { id:'day',    name:'ДЕНЬ',     price:0,  top:'#4a90d9', mid:'#70c5ce', bot:'#a8e6cf', pipe1:'#45a049', pipe2:'#66bb6a', piped:'#2e7d32' },
+    { id:'sunset', name:'ЗАКАТ',    price:50, top:'#b94040', mid:'#e07040', bot:'#f0a860', pipe1:'#5d4037', pipe2:'#795548', piped:'#3e2723' },
+    { id:'night',  name:'НОЧЬ',     price:80, top:'#0a0a2a', mid:'#151540', bot:'#1a2060', pipe1:'#263238', pipe2:'#37474f', piped:'#102027' },
+    { id:'candy',  name:'КОНФЕТКА', price:120,top:'#f48fb1', mid:'#ce93d8', bot:'#80cbc4', pipe1:'#f06292', pipe2:'#f48fb1', piped:'#ad1457' },
+  ];
+
+  // ── Persistent ─────────────────────────────────────────────────
+  let coins     = +localStorage.getItem('flappy_coins')       || 0;
+  let ownedBirds= JSON.parse(localStorage.getItem('flappy_owned_birds') || '["yellow"]');
+  let ownedSkies= JSON.parse(localStorage.getItem('flappy_owned_skies') || '["day"]');
+  let activeBird= localStorage.getItem('flappy_active_bird') || 'yellow';
+  let activeSky = localStorage.getItem('flappy_active_sky')  || 'day';
+  let best      = +localStorage.getItem('flappy_best')        || 0;
+
+  function save() {
+    localStorage.setItem('flappy_coins',       coins);
+    localStorage.setItem('flappy_owned_birds', JSON.stringify(ownedBirds));
+    localStorage.setItem('flappy_owned_skies', JSON.stringify(ownedSkies));
+    localStorage.setItem('flappy_active_bird', activeBird);
+    localStorage.setItem('flappy_active_sky',  activeSky);
+  }
+  function getBird() { return BIRDS.find(b=>b.id===activeBird)||BIRDS[0]; }
+  function getSky()  { return SKIES.find(s=>s.id===activeSky)||SKIES[0]; }
+
+  // ── Canvas ─────────────────────────────────────────────────────
   const W = Math.min(window.innerWidth, 420);
   const H = window.innerHeight;
   const DPR = window.devicePixelRatio || 1;
@@ -33,12 +102,11 @@
   canvas.style.width=W+'px'; canvas.style.height=H+'px';
   canvas.width=W*DPR; canvas.height=H*DPR;
   const ctx = canvas.getContext('2d');
-  ctx.scale(DPR, DPR);
+  ctx.scale(DPR,DPR);
 
   const GRAVITY=0.38, FLAP_V=-7, BIRD_R=18, PIPE_W=56, PIPE_GAP=138, PIPE_SPD=2.2, GROUND_H=64;
 
-  let bird, pipes, clouds, score, best, state, lastTime, lastPipe;
-  best = +localStorage.getItem('flappy_best')||0;
+  let bird, pipes, clouds, score, state, lastTime, lastPipe, shopOpen=false;
 
   function initGame() {
     bird={x:W*0.28,y:H*0.45,vy:0,angle:0};
@@ -48,7 +116,8 @@
   }
 
   function flap() {
-    if (state==='dead') { initGame(); state='playing'; lastPipe=lastTime; }
+    if (shopOpen) return;
+    if (state==='dead')  { initGame(); state='playing'; lastPipe=lastTime; }
     else if (state==='start') { state='playing'; lastPipe=lastTime; }
     if (state==='playing') {
       bird.vy=FLAP_V;
@@ -56,7 +125,17 @@
     }
   }
 
-  document.addEventListener('pointerdown',e=>{e.preventDefault();flap();});
+  document.addEventListener('pointerdown',e=>{
+    if (shopOpen) return;
+    // tap on shop button area
+    if (state==='start'||state==='dead') {
+      const bx=W/2, by=H*.76, bw=100, bh=28;
+      if(e.clientX>=bx-bw/2&&e.clientX<=bx+bw/2&&e.clientY>=by-bh/2&&e.clientY<=by+bh/2) {
+        openShop(); return;
+      }
+    }
+    e.preventDefault(); flap();
+  });
   document.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();flap();}});
 
   function pipeY() {
@@ -65,142 +144,171 @@
   }
 
   function drawSky() {
+    const sky=getSky();
     const g=ctx.createLinearGradient(0,0,0,H-GROUND_H);
-    g.addColorStop(0,'#4a90d9'); g.addColorStop(0.6,'#70c5ce'); g.addColorStop(1,'#a8e6cf');
+    g.addColorStop(0,sky.top); g.addColorStop(0.5,sky.mid); g.addColorStop(1,sky.bot);
     ctx.fillStyle=g; ctx.fillRect(0,0,W,H-GROUND_H);
   }
 
   function drawClouds() {
-    ctx.fillStyle='rgba(255,255,255,0.82)';
+    const sky=getSky();
+    const alpha=(sky.id==='night')?0.15:0.82;
+    ctx.fillStyle=`rgba(255,255,255,${alpha})`;
     clouds.forEach(cl=>{
       ctx.beginPath(); ctx.arc(cl.x,cl.y,cl.r,0,Math.PI*2); ctx.fill();
       ctx.beginPath(); ctx.arc(cl.x+cl.r*.8,cl.y,cl.r*.7,0,Math.PI*2); ctx.fill();
       ctx.beginPath(); ctx.arc(cl.x-cl.r*.8,cl.y,cl.r*.65,0,Math.PI*2); ctx.fill();
       ctx.beginPath(); ctx.arc(cl.x+cl.r*.2,cl.y-cl.r*.5,cl.r*.6,0,Math.PI*2); ctx.fill();
     });
+    // stars at night
+    if(sky.id==='night'){
+      ctx.fillStyle='rgba(255,255,255,0.7)';
+      [[W*.1,H*.05],[W*.3,H*.08],[W*.6,H*.03],[W*.8,H*.06],[W*.5,H*.12],[W*.2,H*.15]].forEach(([x,y])=>{
+        ctx.fillRect(x,y,2,2);
+      });
+    }
   }
 
   function drawPipe(x,topH) {
+    const sky=getSky();
     const botY=topH+PIPE_GAP, botH=H-GROUND_H-botY, cap=10;
     const g1=ctx.createLinearGradient(x,0,x+PIPE_W,0);
-    g1.addColorStop(0,'#45a049'); g1.addColorStop(.5,'#66bb6a'); g1.addColorStop(1,'#2e7d32');
+    g1.addColorStop(0,sky.pipe1); g1.addColorStop(.5,sky.pipe2); g1.addColorStop(1,sky.piped);
     ctx.fillStyle=g1;
-    ctx.fillRect(x,0,PIPE_W,topH);
-    ctx.fillRect(x,botY,PIPE_W,botH);
-    ctx.fillStyle='#388e3c';
+    ctx.fillRect(x,0,PIPE_W,topH); ctx.fillRect(x,botY,PIPE_W,botH);
+    ctx.fillStyle=sky.piped;
     ctx.fillRect(x-cap,topH-28,PIPE_W+cap*2,28);
     ctx.fillRect(x-cap,botY,PIPE_W+cap*2,28);
     ctx.fillStyle='rgba(255,255,255,0.1)';
-    ctx.fillRect(x+4,0,6,topH);
-    ctx.fillRect(x+4,botY,6,botH);
+    ctx.fillRect(x+4,0,6,topH); ctx.fillRect(x+4,botY,6,botH);
   }
 
   function drawGround() {
-    ctx.fillStyle='#deb887'; ctx.fillRect(0,H-GROUND_H,W,GROUND_H);
-    ctx.fillStyle='#5a9a3c'; ctx.fillRect(0,H-GROUND_H,W,16);
-    ctx.fillStyle='#4a8a2c';
-    for (let x=4;x<W;x+=16) {
+    const sky=getSky();
+    const gColor = sky.id==='night'?'#1a1a1a':sky.id==='candy'?'#f8bbd0':'#deb887';
+    const gColor2= sky.id==='night'?'#222':'#5a9a3c';
+    ctx.fillStyle=gColor; ctx.fillRect(0,H-GROUND_H,W,GROUND_H);
+    ctx.fillStyle=gColor2; ctx.fillRect(0,H-GROUND_H,W,16);
+    ctx.fillStyle=sky.id==='night'?'#1a3a1a':'#4a8a2c';
+    for(let x=4;x<W;x+=16){
       ctx.fillRect(x,H-GROUND_H,3,9); ctx.fillRect(x+7,H-GROUND_H,2,7); ctx.fillRect(x+11,H-GROUND_H,3,10);
     }
   }
 
   function drawBird(x,y,angle) {
+    const b=getBird();
     ctx.save(); ctx.translate(x,y); ctx.rotate(angle);
     // shadow
-    ctx.fillStyle='rgba(0,0,0,0.1)';
+    ctx.fillStyle='rgba(0,0,0,0.12)';
     ctx.beginPath(); ctx.ellipse(2,4,BIRD_R,BIRD_R*.8,0,0,Math.PI*2); ctx.fill();
     // body
-    ctx.fillStyle='#ffd900'; ctx.shadowColor='rgba(255,180,0,0.4)'; ctx.shadowBlur=6;
+    ctx.fillStyle=b.body; ctx.shadowColor='rgba(0,0,0,0.3)'; ctx.shadowBlur=4;
     ctx.beginPath(); ctx.ellipse(0,0,BIRD_R,BIRD_R*.85,0,0,Math.PI*2); ctx.fill();
     ctx.shadowBlur=0;
     // belly
-    ctx.fillStyle='#ffec70';
+    ctx.fillStyle=b.belly;
     ctx.beginPath(); ctx.ellipse(3,3,BIRD_R*.58,BIRD_R*.48,.3,0,Math.PI*2); ctx.fill();
     // wing
     const wa=Math.sin(Date.now()*.012)*.4;
-    ctx.fillStyle='#ff9a00';
+    ctx.fillStyle=b.wing;
     ctx.beginPath(); ctx.ellipse(-3,wa*8,BIRD_R*.65,BIRD_R*.38,-.5+wa,0,Math.PI*2); ctx.fill();
-    // eye white
+    // eye
     ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(8,-5,7,0,Math.PI*2); ctx.fill();
-    // pupil
-    ctx.fillStyle='#222'; ctx.beginPath(); ctx.arc(9,-5,4,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle=b.eye; ctx.beginPath(); ctx.arc(9,-5,4,0,Math.PI*2); ctx.fill();
     ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(10,-6,1.5,0,Math.PI*2); ctx.fill();
     // beak
-    ctx.fillStyle='#ff6600';
+    ctx.fillStyle=b.beak;
     ctx.beginPath(); ctx.moveTo(13,-3); ctx.lineTo(22,0); ctx.lineTo(13,4); ctx.closePath(); ctx.fill();
     ctx.restore();
   }
 
   function collides() {
     const bx=bird.x,by=bird.y,br=BIRD_R-4;
-    if (by+br>=H-GROUND_H||by-br<=0) return true;
-    for (const p of pipes) {
-      if (bx+br>p.x&&bx-br<p.x+PIPE_W) {
-        if (by-br<p.topH||by+br>p.topH+PIPE_GAP) return true;
+    if(by+br>=H-GROUND_H||by-br<=0) return true;
+    for(const p of pipes){
+      if(bx+br>p.x&&bx-br<p.x+PIPE_W){
+        if(by-br<p.topH||by+br>p.topH+PIPE_GAP) return true;
       }
     }
     return false;
   }
 
   function drawScore() {
-    ctx.fillStyle='#fff'; ctx.shadowColor='rgba(0,0,0,0.25)'; ctx.shadowBlur=4;
+    ctx.fillStyle='#fff'; ctx.shadowColor='rgba(0,0,0,0.3)'; ctx.shadowBlur=4;
     ctx.font=`bold ${Math.floor(W*.1)}px Arial`; ctx.textAlign='center';
     ctx.fillText(score,W/2,68); ctx.shadowBlur=0;
+    // coins top-right
+    ctx.font=`bold ${Math.floor(W*.038)}px Arial`; ctx.textAlign='right';
+    ctx.fillStyle='rgba(255,220,0,0.9)'; ctx.shadowColor='rgba(0,0,0,0.2)'; ctx.shadowBlur=2;
+    ctx.fillText('🪙 '+coins, W-10, 34); ctx.shadowBlur=0;
+  }
+
+  function drawShopBtn() {
+    // shop button on overlay screens
+    ctx.font=`${Math.floor(W*.035)}px Arial`; ctx.textAlign='center';
+    ctx.fillStyle='rgba(255,255,255,0.35)';
+    ctx.fillRect(W/2-50, H*.76-14, 100, 24);
+    ctx.fillStyle='rgba(255,255,255,0.7)';
+    ctx.fillText('🛒 МАГАЗИН', W/2, H*.76+4);
   }
 
   function drawUI() {
-    if (state==='start') {
+    if(state==='start'){
       ctx.fillStyle='rgba(0,0,0,0.3)'; ctx.fillRect(0,0,W,H);
       ctx.fillStyle='#fff'; ctx.textAlign='center';
-      ctx.font=`bold ${Math.floor(W*.13)}px Arial`; ctx.fillText('ФЛАППИ',W/2,H*.36);
-      ctx.font=`bold ${Math.floor(W*.08)}px Arial`; ctx.fillText('БЁРД',W/2,H*.44);
-      ctx.font=`${Math.floor(W*.045)}px Arial`; ctx.fillStyle='rgba(255,255,255,.8)';
-      ctx.fillText('Нажми чтобы начать',W/2,H*.6);
-      ctx.font=`${Math.floor(W*.038)}px Arial`; ctx.fillStyle='rgba(255,255,255,.5)';
-      ctx.fillText('Рекорд: '+best,W/2,H*.68);
+      ctx.font=`bold ${Math.floor(W*.13)}px Arial`; ctx.fillText('ФЛАППИ',W/2,H*.32);
+      ctx.font=`bold ${Math.floor(W*.08)}px Arial`;  ctx.fillText('БЁРД',W/2,H*.41);
+      ctx.font=`${Math.floor(W*.042)}px Arial`; ctx.fillStyle='rgba(255,255,255,.8)';
+      ctx.fillText('Нажми чтобы начать',W/2,H*.56);
+      ctx.font=`${Math.floor(W*.034)}px Arial`; ctx.fillStyle='rgba(255,255,255,.5)';
+      ctx.fillText('Рекорд: '+best,W/2,H*.63);
+      ctx.fillText('🪙 '+coins+' монет',W/2,H*.69);
+      drawShopBtn();
     }
-    if (state==='dead') {
-      ctx.fillStyle='rgba(0,0,0,0.42)'; ctx.fillRect(0,0,W,H);
+    if(state==='dead'){
+      ctx.fillStyle='rgba(0,0,0,0.45)'; ctx.fillRect(0,0,W,H);
       ctx.fillStyle='#ff4444'; ctx.textAlign='center';
-      ctx.font=`bold ${Math.floor(W*.1)}px Arial`; ctx.fillText('КОНЕЦ!',W/2,H*.36);
+      ctx.font=`bold ${Math.floor(W*.1)}px Arial`;  ctx.fillText('КОНЕЦ!',W/2,H*.32);
       ctx.fillStyle='#fff';
-      ctx.font=`${Math.floor(W*.07)}px Arial`; ctx.fillText('Счёт: '+score,W/2,H*.47);
-      ctx.font=`${Math.floor(W*.048)}px Arial`; ctx.fillStyle='rgba(255,255,255,.6)';
-      ctx.fillText('Рекорд: '+best,W/2,H*.57);
-      ctx.font=`${Math.floor(W*.038)}px Arial`; ctx.fillStyle='rgba(255,255,255,.45)';
+      ctx.font=`${Math.floor(W*.07)}px Arial`;  ctx.fillText('Счёт: '+score,W/2,H*.43);
+      ctx.font=`${Math.floor(W*.045)}px Arial`; ctx.fillStyle='rgba(255,255,255,.6)';
+      ctx.fillText('Рекорд: '+best,W/2,H*.52);
+      ctx.fillText('🪙 '+coins+' монет',W/2,H*.59);
+      ctx.font=`${Math.floor(W*.036)}px Arial`; ctx.fillStyle='rgba(255,255,255,.4)';
       ctx.fillText('Нажми чтобы снова',W/2,H*.68);
+      drawShopBtn();
     }
   }
 
   function loop(ts=0) {
     lastTime=ts;
     drawSky(); drawClouds();
-
-    if (state==='playing') {
-      clouds.forEach(cl=>{cl.x-=.3;if(cl.x<-70)cl.x=W+70;});
-      if (ts-lastPipe>1750) {
+    if(state==='playing'){
+      clouds.forEach(cl=>{cl.x-=.3; if(cl.x<-70) cl.x=W+70;});
+      if(ts-lastPipe>1750){
         pipes.push({x:W,topH:pipeY(),passed:false});
         lastPipe=ts;
       }
       pipes.forEach(p=>{
         p.x-=PIPE_SPD;
-        if (!p.passed&&p.x+PIPE_W<bird.x) {
+        if(!p.passed&&p.x+PIPE_W<bird.x){
           p.passed=true; score++;
-          if(score>best){best=score;localStorage.setItem('flappy_best',best);}
-          if(window.Telegram?.WebApp?.HapticFeedback)Telegram.WebApp.HapticFeedback.impactOccurred('medium');
+          coins+=3;
+          save();
+          if(score>best){ best=score; localStorage.setItem('flappy_best',best); }
+          if(window.Telegram?.WebApp?.HapticFeedback) Telegram.WebApp.HapticFeedback.impactOccurred('medium');
         }
       });
       pipes=pipes.filter(p=>p.x>-PIPE_W-20);
       bird.vy+=GRAVITY; bird.y+=bird.vy;
       bird.angle=Math.max(-.5,Math.min(1.3,bird.vy*.06));
-      if (collides()) {
+      if(collides()){
         state='dead';
-        if(window.Telegram?.WebApp?.HapticFeedback)Telegram.WebApp.HapticFeedback.notificationOccurred('error');
+        if(window.Telegram?.WebApp?.HapticFeedback) Telegram.WebApp.HapticFeedback.notificationOccurred('error');
       }
     } else {
       bird.y=H*.45+Math.sin(ts*.003)*8;
     }
-
     pipes.forEach(p=>drawPipe(p.x,p.topH));
     drawGround();
     drawBird(bird.x,bird.y,bird.angle);
@@ -208,6 +316,77 @@
     drawUI();
     requestAnimationFrame(loop);
   }
+
+  // ── Shop ──────────────────────────────────────────────────────
+  function openShop() {
+    shopOpen=true;
+    buildShop();
+    document.getElementById('shop').classList.add('open');
+  }
+
+  function buildShop() {
+    document.getElementById('shop-coins-val').textContent=coins;
+
+    function makeGrid(containerId, items, ownedArr, activeId, onBuy, onEquip, previewFn) {
+      const grid=document.getElementById(containerId);
+      grid.innerHTML='';
+      items.forEach(item=>{
+        const owned=ownedArr.includes(item.id), active=activeId===item.id;
+        const div=document.createElement('div');
+        div.className='shop-item'+(active?' active':owned?' owned':'');
+        const cv=document.createElement('canvas');
+        cv.className='item-preview'; cv.width=120; cv.height=50;
+        previewFn(cv.getContext('2d'), item);
+        div.appendChild(cv);
+        const nm=document.createElement('div'); nm.className='item-name'; nm.textContent=item.name; div.appendChild(nm);
+        const pr=document.createElement('div');
+        pr.className='item-price'+(active?' al':owned?' al':item.price===0?' fl':'');
+        pr.textContent=active?'✓ НАДЕТ':owned?'✓ ЕСТЬ':'🪙 '+item.price;
+        div.appendChild(pr);
+        div.addEventListener('click',()=>{
+          if(active) return;
+          if(owned){ onEquip(item.id); buildShop(); return; }
+          if(coins>=item.price){ onBuy(item.id); buildShop(); }
+          else { pr.textContent='НЕ ХВАТАЕТ!'; setTimeout(()=>buildShop(),800); }
+        });
+        grid.appendChild(div);
+      });
+    }
+
+    makeGrid('bird-grid', BIRDS, ownedBirds, activeBird,
+      id=>{ coins-=BIRDS.find(b=>b.id===id).price; ownedBirds.push(id); activeBird=id; save(); },
+      id=>{ activeBird=id; save(); },
+      (cx,b)=>{
+        cx.fillStyle='#70c5ce'; cx.fillRect(0,0,120,50);
+        // mini bird
+        cx.fillStyle=b.body; cx.shadowColor='rgba(0,0,0,0.2)'; cx.shadowBlur=3;
+        cx.beginPath(); cx.ellipse(60,25,16,14,0,0,Math.PI*2); cx.fill();
+        cx.shadowBlur=0;
+        cx.fillStyle=b.belly; cx.beginPath(); cx.ellipse(63,27,9,8,.3,0,Math.PI*2); cx.fill();
+        cx.fillStyle='#fff'; cx.beginPath(); cx.arc(66,21,6,0,Math.PI*2); cx.fill();
+        cx.fillStyle=b.eye; cx.beginPath(); cx.arc(67,21,3.5,0,Math.PI*2); cx.fill();
+        cx.fillStyle=b.beak; cx.beginPath(); cx.moveTo(73,22);cx.lineTo(80,25);cx.lineTo(73,28);cx.closePath();cx.fill();
+      }
+    );
+
+    makeGrid('sky-grid', SKIES, ownedSkies, activeSky,
+      id=>{ coins-=SKIES.find(s=>s.id===id).price; ownedSkies.push(id); activeSky=id; save(); },
+      id=>{ activeSky=id; save(); },
+      (cx,s)=>{
+        const g=cx.createLinearGradient(0,0,0,50);
+        g.addColorStop(0,s.top); g.addColorStop(.6,s.mid); g.addColorStop(1,s.bot);
+        cx.fillStyle=g; cx.fillRect(0,0,120,50);
+        // mini pipe
+        cx.fillStyle=s.pipe2; cx.fillRect(90,0,14,18); cx.fillRect(90,30,14,20);
+        cx.fillStyle=s.piped; cx.fillRect(87,15,20,8); cx.fillRect(87,26,20,8);
+      }
+    );
+  }
+
+  document.getElementById('shop-close').addEventListener('click',()=>{
+    shopOpen=false;
+    document.getElementById('shop').classList.remove('open');
+  });
 
   initGame();
   requestAnimationFrame(loop);

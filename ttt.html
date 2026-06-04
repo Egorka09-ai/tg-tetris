@@ -19,62 +19,88 @@
       overflow: hidden;
       user-select: none;
     }
-    #title {
-      font-size: 11px;
-      letter-spacing: 4px;
-      color: rgba(255,255,255,0.2);
-      margin-bottom: 14px;
+    #title { font-size: 11px; letter-spacing: 4px; color: rgba(255,255,255,0.2); margin-bottom: 6px; }
+    #coins-row {
+      font-size: 8px; color: rgba(255,200,0,0.6); letter-spacing: 1px;
+      margin-bottom: 8px;
     }
     #status {
-      font-size: 13px;
-      letter-spacing: 2px;
-      margin-bottom: 16px;
-      min-height: 18px;
-      text-align: center;
+      font-size: 13px; letter-spacing: 2px;
+      margin-bottom: 14px; min-height: 18px; text-align: center;
     }
     canvas { display: block; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-    #score-row {
-      display: flex;
-      gap: 28px;
-      margin-top: 20px;
-    }
+    #score-row { display: flex; gap: 28px; margin-top: 18px; }
     .sbox { text-align: center; }
     .slbl { font-size: 9px; letter-spacing: 2px; color: rgba(255,255,255,0.25); margin-bottom: 4px; }
     .sval { font-size: 24px; font-weight: bold; }
-    .sx { color: #00f5ff; } .sd { color: rgba(255,255,255,0.3); font-size:18px; } .so { color: #ff2d7a; }
-    #diff-row { display: flex; gap: 8px; margin-top: 16px; }
+    .sx { color: var(--cx, #00f5ff); }
+    .sd { color: rgba(255,255,255,0.3); font-size: 18px; }
+    .so { color: var(--co, #ff2d7a); }
+    #diff-row { display: flex; gap: 8px; margin-top: 14px; }
     .dbtn {
-      padding: 8px 14px;
-      border-radius: 8px;
+      padding: 8px 14px; border-radius: 8px;
       border: 1px solid rgba(255,255,255,0.12);
-      background: transparent;
-      color: rgba(255,255,255,0.4);
-      font-size: 9px;
-      letter-spacing: 1px;
-      cursor: pointer;
+      background: transparent; color: rgba(255,255,255,0.4);
+      font-size: 9px; letter-spacing: 1px; cursor: pointer;
     }
     .dbtn.on { border-color: rgba(255,255,255,0.4); color:#fff; background:rgba(255,255,255,0.05); }
     #new-btn {
-      margin-top: 14px;
-      padding: 10px 28px;
-      border: 1px solid rgba(255,255,255,0.15);
-      background: transparent;
-      color: rgba(255,255,255,0.5);
-      font-size: 10px;
-      letter-spacing: 2px;
-      cursor: pointer;
-      border-radius: 8px;
+      margin-top: 12px; padding: 10px 28px;
+      border: 1px solid rgba(255,255,255,0.15); background: transparent;
+      color: rgba(255,255,255,0.5); font-size: 10px; letter-spacing: 2px;
+      cursor: pointer; border-radius: 8px;
     }
     #new-btn:active { background: rgba(255,255,255,0.05); }
+    #shop-btn {
+      margin-top: 8px; padding: 7px 20px;
+      border: 1px solid rgba(255,255,255,0.08); background: transparent;
+      color: rgba(255,255,255,0.25); font-size: 8px; letter-spacing: 2px;
+      cursor: pointer; border-radius: 8px;
+    }
+    #shop-btn:active { background: rgba(255,255,255,0.04); }
+
+    /* Shop */
+    #shop {
+      position: fixed; inset: 0;
+      background: rgba(5,5,5,0.98);
+      display: none; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 10px; z-index: 30; padding: 20px 16px;
+      overflow-y: auto;
+    }
+    #shop.open { display: flex; }
+    #shop h2 { font-size: 11px; letter-spacing: 4px; color: rgba(255,255,255,0.7); }
+    .shop-coins-row { font-size: 7px; color: rgba(255,200,0,0.6); }
+    .shop-section { font-size: 6px; letter-spacing: 3px; color: rgba(255,255,255,0.2); width: 100%; text-align: left; margin-top: 6px; }
+    .theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+    .theme-item {
+      border: 1px solid rgba(255,255,255,0.08); border-radius: 10px;
+      padding: 10px 8px; text-align: center; cursor: pointer;
+      background: rgba(255,255,255,0.02);
+    }
+    .theme-item.owned  { border-color: rgba(255,255,255,0.2); }
+    .theme-item.active { border-color: rgba(255,255,255,0.5); background: rgba(255,255,255,0.05); }
+    .theme-preview { width: 100%; height: 50px; border-radius: 6px; margin-bottom: 6px; display: block; }
+    .theme-name  { font-size: 6px; letter-spacing: 2px; color: rgba(255,255,255,0.6); margin-bottom: 4px; }
+    .theme-price { font-size: 6px; color: rgba(255,200,0,0.6); }
+    .theme-price.active-l { color: rgba(255,255,255,0.5); }
+    .theme-price.free-l   { color: rgba(100,255,100,0.5); }
+    #shop-close {
+      margin-top: 6px; padding: 10px 28px;
+      border: 1px solid rgba(255,255,255,0.1); background: transparent;
+      color: rgba(255,255,255,0.3); font-size: 8px; letter-spacing: 2px;
+      cursor: pointer; border-radius: 8px;
+    }
   </style>
 </head>
 <body>
   <div id="title">КРЕСТИКИ · НОЛИКИ</div>
+  <div id="coins-row">🪙 <span id="coins-val">0</span> МОНЕТ</div>
   <div id="status">ВАШ ХОД</div>
   <canvas id="c"></canvas>
   <div id="score-row">
     <div class="sbox"><div class="slbl">ВЫ (X)</div><div class="sval sx" id="sx">0</div></div>
-    <div class="sbox"><div class="slbl">НИЧЬЯ</div><div class="sval sd" id="sd">0</div></div>
+    <div class="sbox"><div class="slbl">НИЧЬЯ</div><div class="sval sd"  id="sd">0</div></div>
     <div class="sbox"><div class="slbl">БОТ (O)</div><div class="sval so" id="so">0</div></div>
   </div>
   <div id="diff-row">
@@ -83,22 +109,63 @@
     <button class="dbtn" data-d="hard">СЛОЖНО</button>
   </div>
   <button id="new-btn">НОВАЯ ИГРА</button>
+  <button id="shop-btn">🛒 МАГАЗИН</button>
+
+  <div id="shop">
+    <h2>МАГАЗИН</h2>
+    <div class="shop-coins-row">🪙 МОНЕТЫ: <span id="shop-coins-val">0</span></div>
+    <div class="shop-section">— ТЕМА ПОЛЯ —</div>
+    <div class="theme-grid" id="theme-grid"></div>
+    <button id="shop-close">✕ ЗАКРЫТЬ</button>
+  </div>
+
 <script>
   if (window.Telegram?.WebApp) { Telegram.WebApp.ready(); Telegram.WebApp.expand(); }
 
-  const DPR = window.devicePixelRatio || 1;
-  const SZ = Math.min(window.innerWidth - 48, 300);
+  // ── Themes ────────────────────────────────────────────────────
+  const THEMES = [
+    { id:'minimal', name:'МИНИМАЛ', price:0,   bg:'#050505', grid:'rgba(255,255,255,0.12)', cx:'#00f5ff', cxg:'#00f5ff', co:'#ff2d7a', cog:'#ff2d7a' },
+    { id:'cyber',   name:'КИБЕР',   price:50,  bg:'#030318', grid:'rgba(0,200,255,0.12)',   cx:'#00ffcc', cxg:'#00ffcc', co:'#cc00ff', cog:'#cc00ff' },
+    { id:'lava',    name:'ЛАВА',    price:80,  bg:'#0f0500', grid:'rgba(255,100,0,0.12)',   cx:'#ff6600', cxg:'#ff6600', co:'#ffcc00', cog:'#ffcc00' },
+    { id:'matrix',  name:'МАТРИЦА', price:120, bg:'#000f00', grid:'rgba(0,255,0,0.10)',     cx:'#00ff44', cxg:'#00ff44', co:'#aaff00', cog:'#aaff00' },
+  ];
+
+  // ── Persistent ────────────────────────────────────────────────
+  let coins         = +localStorage.getItem('ttt_coins')         || 0;
+  let ownedThemes   = JSON.parse(localStorage.getItem('ttt_owned_themes') || '["minimal"]');
+  let activeTheme   = localStorage.getItem('ttt_active_theme')   || 'minimal';
+
+  function save() {
+    localStorage.setItem('ttt_coins',         coins);
+    localStorage.setItem('ttt_owned_themes',  JSON.stringify(ownedThemes));
+    localStorage.setItem('ttt_active_theme',  activeTheme);
+  }
+  function getTheme() { return THEMES.find(t=>t.id===activeTheme)||THEMES[0]; }
+  function syncCoins() {
+    document.getElementById('coins-val').textContent      = coins;
+    document.getElementById('shop-coins-val').textContent = coins;
+    applyThemeCSS();
+  }
+  function applyThemeCSS() {
+    const t=getTheme();
+    document.documentElement.style.setProperty('--cx', t.cx);
+    document.documentElement.style.setProperty('--co', t.co);
+    document.body.style.background = t.bg;
+  }
+
+  // ── Canvas ────────────────────────────────────────────────────
+  const DPR  = window.devicePixelRatio || 1;
+  const SZ   = Math.min(window.innerWidth - 48, 300);
   const canvas = document.getElementById('c');
   canvas.style.width = SZ+'px'; canvas.style.height = SZ+'px';
   canvas.width = SZ*DPR; canvas.height = SZ*DPR;
   const ctx = canvas.getContext('2d');
-  ctx.scale(DPR, DPR);
-  const CELL = SZ / 3;
+  ctx.scale(DPR,DPR);
+  const CELL = SZ/3;
   const WINS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 
   let board, gameOver, playerTurn, diff, sc;
-  diff = 'medium';
-  sc = {X:0,D:0,O:0};
+  diff='medium'; sc={X:0,D:0,O:0};
 
   document.querySelectorAll('.dbtn').forEach(b=>{
     b.addEventListener('click',()=>{
@@ -109,35 +176,34 @@
   document.getElementById('new-btn').addEventListener('click',startGame);
 
   function winner(b) {
-    for (const [a,c,d] of WINS)
-      if (b[a]&&b[a]===b[c]&&b[a]===b[d]) return {w:b[a],line:[a,c,d]};
-    if (b.every(v=>v)) return {w:'D'};
+    for(const [a,c,d] of WINS)
+      if(b[a]&&b[a]===b[c]&&b[a]===b[d]) return {w:b[a],line:[a,c,d]};
+    if(b.every(v=>v)) return {w:'D'};
     return null;
   }
 
   function minimax(b,depth,isMax) {
     const r=winner(b);
-    if (r) { if(r.w==='O') return 10-depth; if(r.w==='X') return depth-10; return 0; }
+    if(r){ if(r.w==='O') return 10-depth; if(r.w==='X') return depth-10; return 0; }
     const empty=b.reduce((a,v,i)=>v?a:[...a,i],[]);
-    if (isMax) {
+    if(isMax){
       let best=-Infinity;
-      for (const i of empty){b[i]='O';best=Math.max(best,minimax(b,depth+1,false));b[i]='';}
+      for(const i of empty){b[i]='O';best=Math.max(best,minimax(b,depth+1,false));b[i]='';}
       return best;
     } else {
       let best=Infinity;
-      for (const i of empty){b[i]='X';best=Math.min(best,minimax(b,depth+1,true));b[i]='';}
+      for(const i of empty){b[i]='X';best=Math.min(best,minimax(b,depth+1,true));b[i]='';}
       return best;
     }
   }
 
   function aiMove() {
     const empty=board.reduce((a,v,i)=>v?a:[...a,i],[]);
-    if (!empty.length) return;
+    if(!empty.length) return;
     let idx;
-    if (diff==='easy') {
-      idx=empty[Math.floor(Math.random()*empty.length)];
-    } else if (diff==='medium') {
-      if (Math.random()<0.45) { idx=empty[Math.floor(Math.random()*empty.length)]; }
+    if(diff==='easy'){ idx=empty[Math.floor(Math.random()*empty.length)]; }
+    else if(diff==='medium'){
+      if(Math.random()<0.45){ idx=empty[Math.floor(Math.random()*empty.length)]; }
       else { let best=-Infinity; for(const i of empty){board[i]='O';const s=minimax(board,0,false);board[i]='';if(s>best){best=s;idx=i;}} }
     } else {
       let best=-Infinity;
@@ -147,31 +213,32 @@
   }
 
   function draw(winLine) {
+    const t=getTheme();
     ctx.clearRect(0,0,SZ,SZ);
-    ctx.fillStyle='#050505'; ctx.fillRect(0,0,SZ,SZ);
+    ctx.fillStyle=t.bg; ctx.fillRect(0,0,SZ,SZ);
     // grid
-    ctx.strokeStyle='rgba(255,255,255,0.12)'; ctx.lineWidth=1.5; ctx.lineCap='round';
-    for (let i=1;i<3;i++) {
+    ctx.strokeStyle=t.grid; ctx.lineWidth=1.5; ctx.lineCap='round';
+    for(let i=1;i<3;i++){
       ctx.beginPath();ctx.moveTo(i*CELL,12);ctx.lineTo(i*CELL,SZ-12);ctx.stroke();
       ctx.beginPath();ctx.moveTo(12,i*CELL);ctx.lineTo(SZ-12,i*CELL);ctx.stroke();
     }
     const PAD=CELL*0.22;
-    for (let i=0;i<9;i++) {
-      if (!board[i]) continue;
+    for(let i=0;i<9;i++){
+      if(!board[i]) continue;
       const col=i%3, row=Math.floor(i/3);
       const cx=col*CELL, cy=row*CELL;
-      if (board[i]==='X') {
-        ctx.strokeStyle='#00f5ff'; ctx.shadowColor='#00f5ff'; ctx.shadowBlur=10; ctx.lineWidth=3; ctx.lineCap='round';
+      if(board[i]==='X'){
+        ctx.strokeStyle=t.cx; ctx.shadowColor=t.cxg; ctx.shadowBlur=10; ctx.lineWidth=3; ctx.lineCap='round';
         ctx.beginPath();ctx.moveTo(cx+PAD,cy+PAD);ctx.lineTo(cx+CELL-PAD,cy+CELL-PAD);ctx.stroke();
         ctx.beginPath();ctx.moveTo(cx+CELL-PAD,cy+PAD);ctx.lineTo(cx+PAD,cy+CELL-PAD);ctx.stroke();
         ctx.shadowBlur=0;
       } else {
-        ctx.strokeStyle='#ff2d7a'; ctx.shadowColor='#ff2d7a'; ctx.shadowBlur=10; ctx.lineWidth=3;
+        ctx.strokeStyle=t.co; ctx.shadowColor=t.cog; ctx.shadowBlur=10; ctx.lineWidth=3;
         ctx.beginPath();ctx.arc(cx+CELL/2,cy+CELL/2,CELL/2-PAD,0,Math.PI*2);ctx.stroke();
         ctx.shadowBlur=0;
       }
     }
-    if (winLine) {
+    if(winLine){
       const pts=winLine.map(i=>({x:(i%3)*CELL+CELL/2,y:Math.floor(i/3)*CELL+CELL/2}));
       ctx.strokeStyle='rgba(255,255,255,0.35)'; ctx.shadowColor='#fff'; ctx.shadowBlur=8; ctx.lineWidth=2.5; ctx.lineCap='round';
       ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);ctx.lineTo(pts[2].x,pts[2].y);ctx.stroke();
@@ -186,20 +253,22 @@
 
   function handleResult() {
     const r=winner(board);
-    if (!r) return false;
+    if(!r) return false;
     draw(r.line);
     gameOver=true;
-    if (r.w==='X') {
-      sc.X++;document.getElementById('sx').textContent=sc.X;
-      setStatus('ВЫ ПОБЕДИЛИ!','#00f5ff');
-      if(window.Telegram?.WebApp?.HapticFeedback)Telegram.WebApp.HapticFeedback.notificationOccurred('success');
-    } else if (r.w==='O') {
-      sc.O++;document.getElementById('so').textContent=sc.O;
+    if(r.w==='X'){
+      sc.X++; document.getElementById('sx').textContent=sc.X;
+      coins+=10; save(); syncCoins();
+      setStatus('ВЫ ПОБЕДИЛИ! +10🪙','#00f5ff');
+      if(window.Telegram?.WebApp?.HapticFeedback) Telegram.WebApp.HapticFeedback.notificationOccurred('success');
+    } else if(r.w==='O'){
+      sc.O++; document.getElementById('so').textContent=sc.O;
       setStatus('БОТ ПОБЕДИЛ','#ff2d7a');
-      if(window.Telegram?.WebApp?.HapticFeedback)Telegram.WebApp.HapticFeedback.notificationOccurred('error');
+      if(window.Telegram?.WebApp?.HapticFeedback) Telegram.WebApp.HapticFeedback.notificationOccurred('error');
     } else {
-      sc.D++;document.getElementById('sd').textContent=sc.D;
-      setStatus('НИЧЬЯ','rgba(255,255,255,0.3)');
+      sc.D++; document.getElementById('sd').textContent=sc.D;
+      coins+=3; save(); syncCoins();
+      setStatus('НИЧЬЯ +3🪙','rgba(255,255,255,0.3)');
     }
     return true;
   }
@@ -210,21 +279,74 @@
   }
 
   canvas.addEventListener('click',e=>{
-    if (gameOver||!playerTurn) return;
+    if(gameOver||!playerTurn) return;
     const rect=canvas.getBoundingClientRect();
     const x=e.clientX-rect.left, y=e.clientY-rect.top;
     const idx=Math.floor(y/(SZ/3))*3+Math.floor(x/(SZ/3));
-    if (idx<0||idx>8||board[idx]) return;
+    if(idx<0||idx>8||board[idx]) return;
     board[idx]='X'; draw();
-    if (handleResult()) return;
+    if(handleResult()) return;
     playerTurn=false;
     setStatus('БОТ ДУМАЕТ...','rgba(255,255,255,0.25)');
     setTimeout(()=>{
       aiMove(); draw();
-      if (!handleResult()) { playerTurn=true; setStatus('ВАШ ХОД','rgba(255,255,255,0.6)'); }
+      if(!handleResult()){ playerTurn=true; setStatus('ВАШ ХОД','rgba(255,255,255,0.6)'); }
     },350);
   });
 
+  // ── Shop ──────────────────────────────────────────────────────
+  function buildShop() {
+    syncCoins();
+    const grid=document.getElementById('theme-grid');
+    grid.innerHTML='';
+    THEMES.forEach(th=>{
+      const owned  = ownedThemes.includes(th.id);
+      const active = activeTheme===th.id;
+      const div=document.createElement('div');
+      div.className='theme-item'+(active?' active':owned?' owned':'');
+
+      const cv=document.createElement('canvas');
+      cv.className='theme-preview'; cv.width=120; cv.height=50;
+      const cx=cv.getContext('2d');
+      cx.fillStyle=th.bg; cx.fillRect(0,0,120,50);
+      // mini grid
+      cx.strokeStyle=th.grid; cx.lineWidth=1;
+      cx.beginPath();cx.moveTo(40,2);cx.lineTo(40,48);cx.stroke();
+      cx.beginPath();cx.moveTo(80,2);cx.lineTo(80,48);cx.stroke();
+      cx.beginPath();cx.moveTo(2,17);cx.lineTo(118,17);cx.stroke();
+      cx.beginPath();cx.moveTo(2,33);cx.lineTo(118,33);cx.stroke();
+      // X in top-left
+      cx.strokeStyle=th.cx; cx.shadowColor=th.cxg; cx.shadowBlur=4; cx.lineWidth=2;
+      cx.beginPath();cx.moveTo(8,3);cx.lineTo(32,15);cx.stroke();
+      cx.beginPath();cx.moveTo(32,3);cx.lineTo(8,15);cx.stroke();
+      cx.shadowBlur=0;
+      // O in center
+      cx.strokeStyle=th.co; cx.shadowColor=th.cog; cx.shadowBlur=4; cx.lineWidth=2;
+      cx.beginPath();cx.arc(60,25,8,0,Math.PI*2);cx.stroke();
+      cx.shadowBlur=0;
+      div.appendChild(cv);
+
+      const nm=document.createElement('div'); nm.className='theme-name'; nm.textContent=th.name; div.appendChild(nm);
+      const pr=document.createElement('div');
+      pr.className='theme-price'+(active?' active-l':owned?' active-l':th.price===0?' free-l':'');
+      pr.textContent=active?'✓ НАДЕТ':owned?'✓ ЕСТЬ':'🪙 '+th.price;
+      div.appendChild(pr);
+
+      div.addEventListener('click',()=>{
+        if(active) return;
+        if(owned){ activeTheme=th.id; save(); applyThemeCSS(); buildShop(); draw(); return; }
+        if(coins>=th.price){ coins-=th.price; ownedThemes.push(th.id); activeTheme=th.id; save(); applyThemeCSS(); buildShop(); draw(); }
+        else { pr.textContent='НЕ ХВАТАЕТ!'; setTimeout(()=>buildShop(),800); }
+      });
+      grid.appendChild(div);
+    });
+  }
+
+  document.getElementById('shop-btn').addEventListener('click',()=>{ buildShop(); document.getElementById('shop').classList.add('open'); });
+  document.getElementById('shop-close').addEventListener('click',()=>document.getElementById('shop').classList.remove('open'));
+
+  // Init
+  syncCoins();
   startGame();
 </script>
 </body>

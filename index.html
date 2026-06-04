@@ -139,6 +139,44 @@
       text-shadow: 0 0 8px rgba(255,107,255,0.8);
     }
 
+    #coins-box .side-val { color: #ffd700; text-shadow: 0 0 8px rgba(255,215,0,0.8); }
+
+    /* Shop */
+    #shop {
+      position: fixed; inset: 0;
+      background: rgba(5,5,16,0.98);
+      display: none; flex-direction: column;
+      align-items: center; z-index: 30;
+      overflow-y: auto; padding: 20px 14px 24px; gap: 10px;
+      backdrop-filter: blur(8px);
+    }
+    #shop.open { display: flex; }
+    #shop h2 {
+      font-size: 14px; font-weight: 900; letter-spacing: 4px;
+      color: #00f5ff; text-shadow: 0 0 16px rgba(0,245,255,0.8);
+    }
+    .shop-coins-lbl { font-size: 9px; color: #ffd700; letter-spacing: 2px; }
+    .shop-section-lbl { font-size: 7px; letter-spacing: 3px; color: rgba(255,255,255,0.3); width: 100%; text-align: left; margin-top: 6px; padding-bottom: 4px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .shop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+    .shop-item {
+      border: 1px solid rgba(255,255,255,0.08); border-radius: 10px;
+      padding: 10px 8px; text-align: center; cursor: pointer;
+      background: rgba(255,255,255,0.02);
+    }
+    .shop-item.owned  { border-color: rgba(255,255,255,0.2); }
+    .shop-item.active { border-color: #00f5ff; background: rgba(0,245,255,0.05); box-shadow: 0 0 10px rgba(0,245,255,0.15); }
+    .item-preview { width: 100%; height: 44px; border-radius: 6px; margin-bottom: 6px; display: block; }
+    .item-name  { font-size: 6px; color: rgba(255,255,255,0.7); margin-bottom: 4px; letter-spacing: 2px; }
+    .item-price { font-size: 6px; color: #ffd700; }
+    .item-price.al { color: rgba(0,245,255,0.7); }
+    .item-price.fl { color: rgba(100,255,100,0.7); }
+    #shop-close {
+      margin-top: 4px; padding: 12px 36px;
+      background: rgba(0,245,255,0.08); border: 1px solid rgba(0,245,255,0.2);
+      color: rgba(255,255,255,0.5); font-family: 'Orbitron', monospace;
+      font-size: 9px; letter-spacing: 2px; cursor: pointer; border-radius: 10px;
+    }
+
     /* ── CONTROLS ── */
     #controls {
       display: grid;
@@ -292,6 +330,10 @@
         <span class="side-label">РЕКОРД</span>
         <div class="side-val" id="best">0</div>
       </div>
+      <div class="side-box" id="coins-box">
+        <span class="side-label">🪙 МОНЕТЫ</span>
+        <div class="side-val" id="coins-display">0</div>
+      </div>
     </div>
   </div>
 
@@ -315,10 +357,47 @@
     <button class="diff-btn hard"   data-diff="hard">ХАРДКОР</button>
   </div>
   <button id="start-btn">▶ СТАРТ</button>
+  <button id="shop-overlay-btn" style="padding:10px 28px;background:transparent;border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.35);font-family:'Orbitron',monospace;font-size:9px;letter-spacing:2px;cursor:pointer;border-radius:10px;">🛒 МАГАЗИН</button>
+</div>
+
+<!-- Shop -->
+<div id="shop">
+  <h2>МАГАЗИН</h2>
+  <div class="shop-coins-lbl">🪙 МОНЕТЫ: <span id="shop-coins-val">0</span></div>
+  <div class="shop-section-lbl">— ТЕМА БЛОКОВ —</div>
+  <div class="shop-grid" id="theme-grid"></div>
+  <button id="shop-close">✕ ЗАКРЫТЬ</button>
 </div>
 
 <script>
   if (window.Telegram?.WebApp) { Telegram.WebApp.ready(); Telegram.WebApp.expand(); }
+
+  // ── Block themes ──────────────────────────────────────────────
+  const THEMES = [
+    { id:'cyber',   name:'КИБЕР',   price:0,
+      colors:[null,'#00f0f0','#4040ff','#ff8800','#ffff00','#00ff00','#cc00ff','#ff2020'] },
+    { id:'classic', name:'КЛАССИК', price:60,
+      colors:[null,'#00ffff','#0000ff','#ff7700','#ffff00','#00ff00','#aa00ff','#ff0000'] },
+    { id:'pastel',  name:'ПАСТЕЛЬ', price:100,
+      colors:[null,'#aaeeff','#aaaaff','#ffddaa','#ffffaa','#aaffaa','#ddaaff','#ffaaaa'] },
+    { id:'lava',    name:'ЛАВА',    price:150,
+      colors:[null,'#ff6600','#cc2200','#ff4400','#ffaa00','#ff0022','#ff8800','#dd1100'] },
+  ];
+
+  let coins       = +localStorage.getItem('tetris_coins')         || 0;
+  let ownedThemes = JSON.parse(localStorage.getItem('tetris_owned_themes') || '["cyber"]');
+  let activeTheme = localStorage.getItem('tetris_active_theme')   || 'cyber';
+
+  function saveShop() {
+    localStorage.setItem('tetris_coins',         coins);
+    localStorage.setItem('tetris_owned_themes',  JSON.stringify(ownedThemes));
+    localStorage.setItem('tetris_active_theme',  activeTheme);
+  }
+  function getTheme() { return THEMES.find(t=>t.id===activeTheme)||THEMES[0]; }
+  function syncCoinsUI() {
+    document.getElementById('coins-display').textContent = coins;
+    document.getElementById('shop-coins-val').textContent= coins;
+  }
 
   const COLS = 10, ROWS = 20;
   const BLOCK = Math.floor(Math.min(window.innerWidth * 0.55, 190) / COLS);
@@ -340,8 +419,8 @@
   const nextCanvas = document.getElementById('next-canvas');
   const nctx = setupCanvas(nextCanvas, 4 * BLOCK, 4 * BLOCK);
 
-  const COLORS = [null,'#00f0f0','#4040ff','#ff8800','#ffff00','#00ff00','#cc00ff','#ff2020'];
-  const GLOW   = [null,'#00f0f0','#4040ff','#ff8800','#ffff00','#00ff00','#cc00ff','#ff2020'];
+  function COLORS() { return getTheme().colors; }
+  function GLOW()   { return getTheme().colors; }
 
   const SHAPES = [
     null,
@@ -358,6 +437,7 @@
   let difficulty = 'medium';
   let best = +localStorage.getItem('tetris_best') || 0;
   document.getElementById('best').textContent = best.toLocaleString();
+  syncCoinsUI();
 
   let board, piece, nextPiece, score, level, lines;
   let dropCounter, dropInterval, lastTime, rafId, running;
@@ -415,6 +495,10 @@
     lines += cleared;
     level = Math.floor(lines/10)+1;
     dropInterval = Math.max(60, SPEEDS[difficulty] - (level-1)*50);
+    // coins: 1 line=5, 2=15, 3=30, 4=60
+    const coinPts=[0,5,15,30,60];
+    coins += (coinPts[cleared]||60);
+    saveShop(); syncCoinsUI();
     updateUI();
     if(window.Telegram?.WebApp?.HapticFeedback)
       Telegram.WebApp.HapticFeedback.impactOccurred('medium');
@@ -441,7 +525,7 @@
   }
 
   function drawBlock(c, x, y, t, size) {
-    const color = COLORS[t], glow = GLOW[t];
+    const color = COLORS()[t], glow = GLOW()[t];
     const bx = x*size, by = y*size;
     // glow shadow
     c.shadowColor = glow;
@@ -584,6 +668,52 @@
   document.addEventListener('keydown',e=>{
     const m={ArrowLeft:moveLeft,ArrowRight:moveRight,ArrowDown:drop,ArrowUp:rotatePiece,' ':rotatePiece};
     if(m[e.key]){e.preventDefault();m[e.key]();}
+  });
+
+  // ── Shop ─────────────────────────────────────────────────────
+  function buildShop() {
+    syncCoinsUI();
+    const grid=document.getElementById('theme-grid');
+    grid.innerHTML='';
+    THEMES.forEach(th=>{
+      const owned=ownedThemes.includes(th.id), active=activeTheme===th.id;
+      const div=document.createElement('div');
+      div.className='shop-item'+(active?' active':owned?' owned':'');
+      const cv=document.createElement('canvas');
+      cv.className='item-preview'; cv.width=120; cv.height=44;
+      const cx=cv.getContext('2d');
+      cx.fillStyle='#060614'; cx.fillRect(0,0,120,44);
+      // draw mini blocks
+      const cols=th.colors;
+      [[0,0,1],[1,0,2],[2,0,3],[0,1,4],[1,1,5],[2,1,6],[0,2,7],[1,2,1]].forEach(([c,r,t])=>{
+        if(!cols[t]) return;
+        cx.fillStyle=cols[t]; cx.shadowColor=cols[t]; cx.shadowBlur=4;
+        cx.fillRect(c*38+4+1,r*14+1,36,12); cx.shadowBlur=0;
+        const g=cx.createLinearGradient(c*38+4,r*14,c*38+4+36,r*14+12);
+        g.addColorStop(0,'rgba(255,255,255,0.2)'); g.addColorStop(1,'rgba(0,0,0,0.15)');
+        cx.fillStyle=g; cx.fillRect(c*38+4+1,r*14+1,36,12);
+      });
+      div.appendChild(cv);
+      const nm=document.createElement('div'); nm.className='item-name'; nm.textContent=th.name; div.appendChild(nm);
+      const pr=document.createElement('div');
+      pr.className='item-price'+(active?' al':owned?' al':th.price===0?' fl':'');
+      pr.textContent=active?'✓ НАДЕТ':owned?'✓ ЕСТЬ':'🪙 '+th.price;
+      div.appendChild(pr);
+      div.addEventListener('click',()=>{
+        if(active) return;
+        if(owned){ activeTheme=th.id; saveShop(); buildShop(); return; }
+        if(coins>=th.price){ coins-=th.price; ownedThemes.push(th.id); activeTheme=th.id; saveShop(); buildShop(); }
+        else { pr.textContent='НЕ ХВАТАЕТ!'; setTimeout(()=>buildShop(),800); }
+      });
+      grid.appendChild(div);
+    });
+  }
+
+  document.getElementById('shop-overlay-btn').addEventListener('click',()=>{
+    buildShop(); document.getElementById('shop').classList.add('open');
+  });
+  document.getElementById('shop-close').addEventListener('click',()=>{
+    document.getElementById('shop').classList.remove('open');
   });
 </script>
 </body>
