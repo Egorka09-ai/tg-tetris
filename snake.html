@@ -10,7 +10,7 @@
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
       background: #0a1a0a;
-      min-height: 100vh;
+      height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -25,72 +25,146 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 10px 18px;
+      padding: 8px 16px;
       background: #061006;
       border-bottom: 2px solid #1a3a1a;
+      flex-shrink: 0;
     }
-    .lbl { font-size: 6px; color: #1a7a1a; margin-bottom: 3px; }
-    .val { font-size: 14px; }
-    #wrap { padding: 10px 10px 4px; width: 100%; display: flex; justify-content: center; }
+    .hcol { text-align: center; }
+    .lbl { font-size: 5px; color: #1a7a1a; margin-bottom: 3px; letter-spacing: 1px; }
+    .val { font-size: 13px; }
+    #coins-bar {
+      width: 100%; padding: 3px 16px;
+      background: #061006; border-bottom: 1px solid #0f2a0f;
+      display: flex; justify-content: flex-end; align-items: center;
+      flex-shrink: 0;
+    }
+    #coins-bar span { font-size: 6px; color: #888833; }
+    #wrap { padding: 6px 8px 4px; display: flex; justify-content: center; flex-shrink: 0; }
     canvas {
       display: block;
       image-rendering: pixelated;
       border: 2px solid #1a4a1a;
-      box-shadow: 0 0 16px rgba(51,255,51,0.1), inset 0 0 40px rgba(0,10,0,0.6);
+      box-shadow: 0 0 20px rgba(51,255,51,0.12), inset 0 0 40px rgba(0,10,0,0.6);
     }
     #controls {
-      display: grid;
-      grid-template-columns: repeat(3, 62px);
-      grid-template-rows: repeat(2, 56px);
-      gap: 6px;
-      margin: 6px auto 0;
+      display: none;
+      grid-template-columns: repeat(3, 80px);
+      grid-template-rows: repeat(2, 76px);
+      gap: 8px;
+      margin: 8px auto 6px;
+      flex-shrink: 0;
     }
+    #controls.visible { display: grid; }
     .btn {
-      border-radius: 8px;
+      border-radius: 14px;
       border: 2px solid #1a4a1a;
       background: #061006;
       color: #33ff33;
-      font-size: 20px;
+      font-size: 28px;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
       -webkit-tap-highlight-color: transparent;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+      transition: background 0.08s, box-shadow 0.08s;
     }
-    .btn:active { background: #0f2a0f; }
+    .btn:active { background: #112a11; box-shadow: 0 0 14px rgba(51,255,51,0.25), inset 0 1px 4px rgba(0,0,0,0.4); }
     .btn-up    { grid-column: 2; grid-row: 1; }
     .btn-left  { grid-column: 1; grid-row: 2; }
     .btn-down  { grid-column: 2; grid-row: 2; }
     .btn-right { grid-column: 3; grid-row: 2; }
+
+    /* Overlay */
     #overlay {
       position: fixed; inset: 0;
-      background: rgba(6,16,6,0.96);
+      background: rgba(4,12,4,0.97);
       display: flex; flex-direction: column;
       align-items: center; justify-content: center;
-      gap: 20px; z-index: 10;
+      gap: 12px; z-index: 10;
     }
-    #overlay h2 { font-size: 20px; letter-spacing: 3px; }
-    .sub { font-size: 7px; color: #1a7a1a; letter-spacing: 2px; }
-    #final { font-size: 11px; color: #ffff33; display: none; }
-    #start-btn {
+    #ov-title { font-size: 26px; letter-spacing: 4px; text-shadow: 0 0 24px #33ff33, 0 0 60px rgba(51,255,51,0.3); }
+    .sub { font-size: 6px; color: #1a7a1a; letter-spacing: 3px; }
+    #ov-score { font-size: 10px; color: #ffff44; display: none; }
+    #ov-best  { font-size: 7px; color: #33ff33; margin-top: 2px; }
+    #ov-coins-row { font-size: 6px; color: #888833; }
+    #ov-hint  { font-size: 5px; color: #1a5a1a; letter-spacing: 1px; text-align: center; line-height: 1.8; margin-top: 4px; }
+    .ov-btn {
       padding: 12px 28px;
       background: #0f2a0f;
       border: 2px solid #33ff33;
       color: #33ff33;
       font-family: 'Press Start 2P', monospace;
-      font-size: 9px;
+      font-size: 8px;
+      cursor: pointer;
+      border-radius: 4px;
+      letter-spacing: 1px;
+      margin-top: 4px;
+    }
+    .ov-btn:active { background: #1a4a1a; }
+    #shop-ov-btn {
+      padding: 8px 20px;
+      background: transparent;
+      border: 1px solid #1a5a1a;
+      color: #1a8a1a;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 6px;
       cursor: pointer;
       border-radius: 4px;
     }
-    #start-btn:active { background: #1a3a1a; }
+    #shop-ov-btn:active { background: #0a2a0a; }
+
+    /* Shop */
+    #shop {
+      position: fixed; inset: 0;
+      background: rgba(4,12,4,0.99);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      z-index: 20;
+      overflow-y: auto;
+      padding: 16px 12px 20px;
+      gap: 10px;
+    }
+    #shop.open { display: flex; }
+    #shop h2 { font-size: 11px; letter-spacing: 3px; color: #33ff33; text-shadow: 0 0 12px #33ff33; }
+    .shop-coins-lbl { font-size: 7px; color: #ccbb22; }
+    .shop-section-lbl { font-size: 5px; color: #1a6a1a; letter-spacing: 2px; width: 100%; text-align: left; margin-top: 4px; padding-bottom: 4px; border-bottom: 1px solid #0f2a0f; }
+    .shop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+    .shop-item {
+      border: 1px solid #1a3a1a;
+      border-radius: 10px;
+      padding: 10px 8px 8px;
+      text-align: center;
+      cursor: pointer;
+      background: #061006;
+    }
+    .shop-item.owned  { border-color: #2a6a2a; }
+    .shop-item.active { border-color: #33ff33; background: #0c2a0c; box-shadow: 0 0 10px rgba(51,255,51,0.15); }
+    .item-preview { width: 100%; height: 34px; border-radius: 5px; margin-bottom: 6px; display: block; }
+    .item-name  { font-size: 5px; color: #33cc33; margin-bottom: 5px; letter-spacing: 1px; }
+    .item-price { font-size: 5px; color: #ccbb22; }
+    .item-price.active-lbl { color: #33ff33; }
+    .item-price.free-lbl   { color: #1a9a1a; }
+    #shop-close {
+      padding: 10px 28px; margin-top: 4px;
+      background: #0a1a0a;
+      border: 1px solid #2a5a2a;
+      color: #1a8a1a;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 6px;
+      cursor: pointer; border-radius: 4px;
+    }
   </style>
 </head>
 <body>
   <div id="header">
-    <div><div class="lbl">SCORE</div><div class="val" id="score">0</div></div>
-    <div style="font-size:8px;color:#1a7a1a">■ SNAKE ■</div>
-    <div style="text-align:right"><div class="lbl">BEST</div><div class="val" id="best">0</div></div>
+    <div class="hcol"><div class="lbl">SCORE</div><div class="val" id="score">0</div></div>
+    <div style="font-size:7px;color:#1a7a1a;text-align:center;line-height:1.6">■ SNAKE ■<br><span style="font-size:5px;color:#0f4a0f">NOKIA EDITION</span></div>
+    <div class="hcol"><div class="lbl">BEST</div><div class="val" id="best">0</div></div>
   </div>
+  <div id="coins-bar"><span>🪙 <span id="coins-hdr">0</span> монет</span></div>
   <div id="wrap"><canvas id="c"></canvas></div>
   <div id="controls">
     <button class="btn btn-up"    id="btn-up">▲</button>
@@ -98,115 +172,246 @@
     <button class="btn btn-down"  id="btn-down">▼</button>
     <button class="btn btn-right" id="btn-right">▶</button>
   </div>
+
   <div id="overlay">
-    <h2>SNAKE</h2>
+    <div id="ov-title">SNAKE</div>
     <div class="sub">▶ NOKIA EDITION ◀</div>
-    <div id="final"></div>
-    <button id="start-btn">[ СТАРТ ]</button>
+    <div id="ov-score"></div>
+    <div id="ov-best">РЕКОРД: <span id="ov-best-val">0</span></div>
+    <div id="ov-coins-row">🪙 МОНЕТЫ: <span id="ov-coins-val">0</span></div>
+    <div id="ov-hint">СВАЙП ПО ПОЛЮ ИЛИ КНОПКИ<br>+2 МОНЕТЫ ЗА ЕДУ</div>
+    <button class="ov-btn" id="start-btn">[ СТАРТ ]</button>
+    <button id="shop-ov-btn">🛒 МАГАЗИН</button>
   </div>
+
+  <div id="shop">
+    <h2>МАГАЗИН</h2>
+    <div class="shop-coins-lbl">🪙 МОНЕТЫ: <span id="shop-coins-val">0</span></div>
+    <div class="shop-section-lbl">— СКИН ЗМЕЙКИ —</div>
+    <div class="shop-grid" id="skin-grid"></div>
+    <div class="shop-section-lbl">— ФОН ПОЛЯ —</div>
+    <div class="shop-grid" id="bg-grid"></div>
+    <button id="shop-close">✕ ЗАКРЫТЬ</button>
+  </div>
+
 <script>
   if (window.Telegram?.WebApp) { Telegram.WebApp.ready(); Telegram.WebApp.expand(); }
 
-  const GRID = 20;
-  const avail = Math.min(window.innerWidth - 20, window.innerHeight - 230);
-  const CELL = Math.floor(avail / GRID);
-  const SZ = GRID * CELL;
-  const DPR = window.devicePixelRatio || 1;
+  // ── Shop catalogue ─────────────────────────────────────────────
+  const SKINS = [
+    { id:'green', name:'СТАНДАРТ', price:0,   head:'#66ff66', b1:'#33cc33', b2:'#28a028', glow:'#33ff33' },
+    { id:'cyan',  name:'КИБЕР',   price:50,  head:'#00f5ff', b1:'#00b8cc', b2:'#007a99', glow:'#00e5ee' },
+    { id:'fire',  name:'ОГОНЬ',   price:100, head:'#ff7744', b1:'#cc3322', b2:'#991100', glow:'#ff4422' },
+    { id:'gold',  name:'ЗОЛОТО',  price:200, head:'#ffe066', b1:'#ccaa00', b2:'#997700', glow:'#ffcc00' },
+  ];
+  const BGS = [
+    { id:'dark',   name:'НОЧЬ',    price:0,  bg:'#0a1a0a', dot:'#0e260e' },
+    { id:'forest', name:'ЛЕС',     price:30, bg:'#071507', dot:'#0b200b' },
+    { id:'mid',    name:'КОСМОС',  price:50, bg:'#07071a', dot:'#0d0d30' },
+    { id:'neon',   name:'НЕОН',    price:80, bg:'#050510', dot:'#0a0a22' },
+  ];
 
+  // ── Persistent data ────────────────────────────────────────────
+  let coins      = +localStorage.getItem('snake_coins')  || 0;
+  let ownedSkins = JSON.parse(localStorage.getItem('snake_owned_skins') || '["green"]');
+  let ownedBgs   = JSON.parse(localStorage.getItem('snake_owned_bgs')   || '["dark"]');
+  let activeSkin = localStorage.getItem('snake_active_skin') || 'green';
+  let activeBg   = localStorage.getItem('snake_active_bg')   || 'dark';
+  let best       = +localStorage.getItem('snake_best')   || 0;
+
+  function save() {
+    localStorage.setItem('snake_coins',       coins);
+    localStorage.setItem('snake_owned_skins', JSON.stringify(ownedSkins));
+    localStorage.setItem('snake_owned_bgs',   JSON.stringify(ownedBgs));
+    localStorage.setItem('snake_active_skin', activeSkin);
+    localStorage.setItem('snake_active_bg',   activeBg);
+  }
+  function syncCoinsUI() {
+    document.getElementById('coins-hdr').textContent     = coins;
+    document.getElementById('ov-coins-val').textContent  = coins;
+    document.getElementById('shop-coins-val').textContent= coins;
+  }
+
+  // ── Canvas ─────────────────────────────────────────────────────
+  const GRID = 20;
+  const avail = Math.min(window.innerWidth - 20, window.innerHeight - 270);
+  const CELL  = Math.floor(avail / GRID);
+  const SZ    = GRID * CELL;
+  const DPR   = window.devicePixelRatio || 1;
   const canvas = document.getElementById('c');
-  canvas.style.width = SZ + 'px'; canvas.style.height = SZ + 'px';
-  canvas.width = SZ * DPR; canvas.height = SZ * DPR;
+  canvas.style.width  = SZ + 'px';
+  canvas.style.height = SZ + 'px';
+  canvas.width  = SZ * DPR;
+  canvas.height = SZ * DPR;
   const ctx = canvas.getContext('2d');
   ctx.scale(DPR, DPR);
 
-  let snake, dir, nextDir, food, score, best, speed, timerId, running;
-  best = +localStorage.getItem('snake_best') || 0;
-  document.getElementById('best').textContent = best;
+  // ── Game state ─────────────────────────────────────────────────
+  let snake, dir, nextDir, food, score, speed, timerId, running;
+  let waveT = 0;
+  let rafId  = null;
+
+  // Init DOM
+  document.getElementById('best').textContent       = best;
+  document.getElementById('ov-best-val').textContent= best;
+  syncCoinsUI();
+
+  // ── Helpers ────────────────────────────────────────────────────
+  function skin() { return SKINS.find(s=>s.id===activeSkin)||SKINS[0]; }
+  function bg()   { return BGS.find(b=>b.id===activeBg)||BGS[0]; }
 
   function spawnFood() {
     let f;
-    do { f = { x: Math.floor(Math.random()*GRID), y: Math.floor(Math.random()*GRID) }; }
-    while (snake.some(p => p.x===f.x && p.y===f.y));
+    do { f={x:Math.floor(Math.random()*GRID), y:Math.floor(Math.random()*GRID)}; }
+    while (snake.some(p=>p.x===f.x&&p.y===f.y));
     return f;
   }
 
+  // ── Drawing ────────────────────────────────────────────────────
   function drawEyes(p) {
-    ctx.fillStyle = '#061006';
-    if (dir.x===1)       { ctx.fillRect(p.x*CELL+CELL-6,p.y*CELL+3,2,2); ctx.fillRect(p.x*CELL+CELL-6,p.y*CELL+CELL-5,2,2); }
-    else if (dir.x===-1) { ctx.fillRect(p.x*CELL+4,p.y*CELL+3,2,2);      ctx.fillRect(p.x*CELL+4,p.y*CELL+CELL-5,2,2); }
-    else if (dir.y===-1) { ctx.fillRect(p.x*CELL+3,p.y*CELL+4,2,2);      ctx.fillRect(p.x*CELL+CELL-5,p.y*CELL+4,2,2); }
-    else                 { ctx.fillRect(p.x*CELL+3,p.y*CELL+CELL-6,2,2); ctx.fillRect(p.x*CELL+CELL-5,p.y*CELL+CELL-6,2,2); }
+    const o = Math.max(2, Math.floor(CELL*0.18));
+    const s = Math.max(2, Math.floor(CELL*0.18));
+    // pupils
+    ctx.fillStyle = '#001400';
+    if      (dir.x===1)  { ctx.fillRect(p.x*CELL+CELL-o-s,p.y*CELL+o,s,s); ctx.fillRect(p.x*CELL+CELL-o-s,p.y*CELL+CELL-o-s,s,s); }
+    else if (dir.x===-1) { ctx.fillRect(p.x*CELL+o,p.y*CELL+o,s,s);        ctx.fillRect(p.x*CELL+o,p.y*CELL+CELL-o-s,s,s); }
+    else if (dir.y===-1) { ctx.fillRect(p.x*CELL+o,p.y*CELL+o,s,s);        ctx.fillRect(p.x*CELL+CELL-o-s,p.y*CELL+o,s,s); }
+    else                 { ctx.fillRect(p.x*CELL+o,p.y*CELL+CELL-o-s,s,s); ctx.fillRect(p.x*CELL+CELL-o-s,p.y*CELL+CELL-o-s,s,s); }
+    // glint
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    if      (dir.x===1)  { ctx.fillRect(p.x*CELL+CELL-o-s+1,p.y*CELL+o,1,1);        ctx.fillRect(p.x*CELL+CELL-o-s+1,p.y*CELL+CELL-o-s,1,1); }
+    else if (dir.x===-1) { ctx.fillRect(p.x*CELL+o+1,p.y*CELL+o,1,1);               ctx.fillRect(p.x*CELL+o+1,p.y*CELL+CELL-o-s,1,1); }
+    else if (dir.y===-1) { ctx.fillRect(p.x*CELL+o+1,p.y*CELL+o,1,1);               ctx.fillRect(p.x*CELL+CELL-o-s+1,p.y*CELL+o,1,1); }
+    else                 { ctx.fillRect(p.x*CELL+o+1,p.y*CELL+CELL-o-s,1,1);        ctx.fillRect(p.x*CELL+CELL-o-s+1,p.y*CELL+CELL-o-s,1,1); }
   }
 
-  function draw() {
-    ctx.fillStyle = '#0a1a0a';
-    ctx.fillRect(0, 0, SZ, SZ);
-    ctx.fillStyle = '#0d220d';
+  function draw(ts) {
+    waveT = (ts || 0) * 0.004;
+    const sk = skin(), bk = bg();
+
+    // Background
+    ctx.fillStyle = bk.bg; ctx.fillRect(0,0,SZ,SZ);
+    ctx.fillStyle = bk.dot;
     for (let r=0;r<GRID;r++) for (let c=0;c<GRID;c++)
       ctx.fillRect(c*CELL+Math.floor(CELL/2), r*CELL+Math.floor(CELL/2), 1, 1);
-    ctx.shadowColor = '#ff4444'; ctx.shadowBlur = 8;
-    ctx.fillStyle = '#ff4444';
-    ctx.fillRect(food.x*CELL+2, food.y*CELL+2, CELL-4, CELL-4);
-    ctx.fillStyle = 'rgba(255,255,255,0.3)';
-    ctx.fillRect(food.x*CELL+3, food.y*CELL+3, 3, 2);
-    ctx.shadowBlur = 0;
-    for (let i=snake.length-1;i>=0;i--) {
-      const p=snake[i];
-      ctx.shadowColor='#33ff33'; ctx.shadowBlur = i===0?10:4;
-      ctx.fillStyle = i===0?'#66ff66':(i%2===0?'#33cc33':'#2db82d');
-      ctx.fillRect(p.x*CELL+1, p.y*CELL+1, CELL-2, CELL-2);
+
+    if (!snake) return;
+
+    // Food — pulsing
+    const pulse = 0.87 + 0.13*Math.sin(waveT*6);
+    const fp = 1 + (1-pulse)*2;
+    ctx.shadowColor='#ff3333'; ctx.shadowBlur=10;
+    ctx.fillStyle='#ff3333';
+    ctx.fillRect(food.x*CELL+fp, food.y*CELL+fp, CELL-fp*2, CELL-fp*2);
+    ctx.shadowBlur=0;
+    ctx.fillStyle='rgba(255,255,255,0.3)';
+    ctx.fillRect(food.x*CELL+fp+1, food.y*CELL+fp+1, 3, 2);
+
+    // Snake — wave per segment
+    for (let i=snake.length-1; i>=0; i--) {
+      const p  = snake[i];
+      const isHead = i===0;
+      // perpendicular wave: if moving horizontally, wave vertically and vice versa
+      const amp   = isHead ? 0 : Math.min(1.5, snake.length * 0.04);
+      const phase = waveT * 3 - i * 0.4;
+      const wave  = Math.sin(phase) * amp;
+
+      let wx=0, wy=0;
+      if (dir.x!==0) wy=wave; else wx=wave;
+
+      ctx.shadowColor = sk.glow;
+      ctx.shadowBlur  = isHead ? 14 : 6;
+      ctx.fillStyle   = isHead ? sk.head : (i%2===0 ? sk.b1 : sk.b2);
+      ctx.fillRect(
+        Math.round(p.x*CELL + 1 + wx),
+        Math.round(p.y*CELL + 1 + wy),
+        CELL-2, CELL-2
+      );
       ctx.shadowBlur=0;
-      if (i===0) drawEyes(p);
+      if (isHead) drawEyes(p);
     }
   }
 
+  // ── Game loop ──────────────────────────────────────────────────
+  function rafLoop(ts) {
+    if (!running) return;
+    draw(ts);
+    rafId = requestAnimationFrame(rafLoop);
+  }
+
   function step() {
+    if (!running) return;
     dir = {...nextDir};
-    const head = { x:snake[0].x+dir.x, y:snake[0].y+dir.y };
-    if (head.x<0||head.x>=GRID||head.y<0||head.y>=GRID||snake.some(p=>p.x===head.x&&p.y===head.y)) { endGame(); return; }
+    const head = {x:snake[0].x+dir.x, y:snake[0].y+dir.y};
+    if (head.x<0||head.x>=GRID||head.y<0||head.y>=GRID||snake.some(p=>p.x===head.x&&p.y===head.y)) {
+      endGame(); return;
+    }
     snake.unshift(head);
     if (head.x===food.x && head.y===food.y) {
       score++;
-      if (score>best) { best=score; localStorage.setItem('snake_best',best); document.getElementById('best').textContent=best; }
-      document.getElementById('score').textContent=score;
-      food=spawnFood();
-      speed=Math.max(80,220-score*7);
+      coins += 2;
+      if (score>best) {
+        best=score; localStorage.setItem('snake_best',best);
+        document.getElementById('best').textContent       = best;
+        document.getElementById('ov-best-val').textContent= best;
+      }
+      document.getElementById('score').textContent = score;
+      syncCoinsUI(); save();
+      food  = spawnFood();
+      speed = Math.max(80, 220-score*7);
       clearInterval(timerId); timerId=setInterval(step,speed);
       if (window.Telegram?.WebApp?.HapticFeedback) Telegram.WebApp.HapticFeedback.impactOccurred('light');
-    } else snake.pop();
-    draw();
-  }
-
-  function endGame() {
-    running=false; clearInterval(timerId);
-    if (window.Telegram?.WebApp?.HapticFeedback) Telegram.WebApp.HapticFeedback.notificationOccurred('error');
-    const fin=document.getElementById('final');
-    fin.textContent='SCORE: '+score; fin.style.display='block';
-    document.getElementById('overlay').querySelector('h2').textContent='GAME OVER';
-    document.getElementById('start-btn').textContent='[ СНОВА ]';
-    document.getElementById('overlay').style.display='flex';
+    } else {
+      snake.pop();
+    }
   }
 
   function startGame() {
-    snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];
-    dir={x:1,y:0}; nextDir={x:1,y:0};
-    score=0; speed=220; running=true;
-    food=spawnFood();
+    if (rafId) { cancelAnimationFrame(rafId); rafId=null; }
+    clearInterval(timerId);
+    snake  = [{x:10,y:10},{x:9,y:10},{x:8,y:10}];
+    dir    = {x:1,y:0}; nextDir={x:1,y:0};
+    score  = 0; speed=220; running=true;
+    food   = spawnFood();
     document.getElementById('score').textContent='0';
-    document.getElementById('final').style.display='none';
+    document.getElementById('ov-score').style.display='none';
+    document.getElementById('ov-title').textContent='SNAKE';
+    document.getElementById('start-btn').textContent='[ СТАРТ ]';
     document.getElementById('overlay').style.display='none';
-    clearInterval(timerId); timerId=setInterval(step,speed);
-    draw();
+    document.getElementById('controls').classList.add('visible');
+    timerId = setInterval(step, speed);
+    rafId   = requestAnimationFrame(rafLoop);
   }
 
-  document.getElementById('start-btn').addEventListener('click',startGame);
+  function endGame() {
+    running=false;
+    clearInterval(timerId);
+    if (rafId) { cancelAnimationFrame(rafId); rafId=null; }
+    if (window.Telegram?.WebApp?.HapticFeedback) Telegram.WebApp.HapticFeedback.notificationOccurred('error');
+    document.getElementById('controls').classList.remove('visible');
+    const sc = document.getElementById('ov-score');
+    sc.textContent='СЧЁТ: '+score; sc.style.display='block';
+    document.getElementById('ov-title').textContent='GAME OVER';
+    document.getElementById('start-btn').textContent='[ СНОВА ]';
+    syncCoinsUI();
+    // draw final frame
+    draw(performance.now());
+    document.getElementById('overlay').style.display='flex';
+  }
 
-  const btnMap = {'btn-up':{x:0,y:-1},'btn-down':{x:0,y:1},'btn-left':{x:-1,y:0},'btn-right':{x:1,y:0}};
-  Object.entries(btnMap).forEach(([id,d])=>{
-    document.getElementById(id).addEventListener('pointerdown',e=>{
+  document.getElementById('start-btn').addEventListener('click', startGame);
+
+  // ── Controls ───────────────────────────────────────────────────
+  const BTN_MAP = {
+    'btn-up':{x:0,y:-1},'btn-down':{x:0,y:1},
+    'btn-left':{x:-1,y:0},'btn-right':{x:1,y:0}
+  };
+  Object.entries(BTN_MAP).forEach(([id,d]) => {
+    document.getElementById(id).addEventListener('pointerdown', e=>{
       e.preventDefault();
-      if (!running||( d.x!==0&&d.x===-dir.x)||(d.y!==0&&d.y===-dir.y)) return;
+      if (!running||(d.x!==0&&d.x===-dir.x)||(d.y!==0&&d.y===-dir.y)) return;
       nextDir=d;
+      if (window.Telegram?.WebApp?.HapticFeedback) Telegram.WebApp.HapticFeedback.selectionChanged();
     });
   });
 
@@ -220,14 +425,82 @@
     if ((d.x!==0&&d.x===-dir.x)||(d.y!==0&&d.y===-dir.y)) return;
     nextDir=d;
   });
-
-  const keyMap={ArrowUp:{x:0,y:-1},ArrowDown:{x:0,y:1},ArrowLeft:{x:-1,y:0},ArrowRight:{x:1,y:0}};
+  const KEY_MAP={ArrowUp:{x:0,y:-1},ArrowDown:{x:0,y:1},ArrowLeft:{x:-1,y:0},ArrowRight:{x:1,y:0}};
   document.addEventListener('keydown',e=>{
-    if (!keyMap[e.key]||!running) return; e.preventDefault();
-    const d=keyMap[e.key];
+    if (!KEY_MAP[e.key]||!running) return; e.preventDefault();
+    const d=KEY_MAP[e.key];
     if ((d.x!==0&&d.x===-dir.x)||(d.y!==0&&d.y===-dir.y)) return;
     nextDir=d;
   });
+
+  // ── Shop ──────────────────────────────────────────────────────
+  function buildShop() {
+    syncCoinsUI();
+
+    function makeGrid(containerId, items, ownedArr, activeId, onBuy, onEquip, previewFn) {
+      const grid = document.getElementById(containerId);
+      grid.innerHTML='';
+      items.forEach(item=>{
+        const owned  = ownedArr.includes(item.id);
+        const active = activeId===item.id;
+        const div = document.createElement('div');
+        div.className='shop-item'+(active?' active':owned?' owned':'');
+
+        const cv=document.createElement('canvas');
+        cv.className='item-preview'; cv.width=120; cv.height=34;
+        previewFn(cv.getContext('2d'), item);
+        div.appendChild(cv);
+
+        const nm=document.createElement('div'); nm.className='item-name'; nm.textContent=item.name; div.appendChild(nm);
+        const pr=document.createElement('div');
+        pr.className='item-price'+(active?' active-lbl':owned?' active-lbl':item.price===0?' free-lbl':'');
+        pr.textContent=active?'✓ НАДЕТ':owned?'✓ ЕСТЬ':'🪙 '+item.price;
+        div.appendChild(pr);
+
+        div.addEventListener('click',()=>{
+          if (active) return;
+          if (owned)  { onEquip(item.id); buildShop(); return; }
+          if (coins>=item.price) { onBuy(item.id); buildShop(); }
+          else { pr.textContent='НЕ ХВАТАЕТ!'; setTimeout(()=>buildShop(),800); }
+        });
+        grid.appendChild(div);
+      });
+    }
+
+    makeGrid('skin-grid', SKINS, ownedSkins, activeSkin,
+      id=>{ coins-=SKINS.find(s=>s.id===id).price; ownedSkins.push(id); activeSkin=id; save(); },
+      id=>{ activeSkin=id; save(); },
+      (cx,s)=>{
+        cx.fillStyle='#0a1a0a'; cx.fillRect(0,0,120,34);
+        const colors=[s.head,s.b1,s.b2,s.b1,s.b2];
+        colors.forEach((c,i)=>{
+          cx.fillStyle=c; cx.shadowColor=s.glow; cx.shadowBlur=4;
+          cx.fillRect(95-i*19+2, 9, 15, 15); cx.shadowBlur=0;
+        });
+      }
+    );
+
+    makeGrid('bg-grid', BGS, ownedBgs, activeBg,
+      id=>{ coins-=BGS.find(b=>b.id===id).price; ownedBgs.push(id); activeBg=id; save(); },
+      id=>{ activeBg=id; save(); },
+      (cx,b)=>{
+        cx.fillStyle=b.bg; cx.fillRect(0,0,120,34);
+        cx.fillStyle=b.dot;
+        for(let r=0;r<5;r++) for(let c=0;c<12;c++) cx.fillRect(c*10+5,r*7+3,1,1);
+      }
+    );
+  }
+
+  document.getElementById('shop-ov-btn').addEventListener('click',()=>{
+    buildShop();
+    document.getElementById('shop').classList.add('open');
+  });
+  document.getElementById('shop-close').addEventListener('click',()=>{
+    document.getElementById('shop').classList.remove('open');
+  });
+
+  // Initial static draw
+  draw(0);
 </script>
 </body>
 </html>
