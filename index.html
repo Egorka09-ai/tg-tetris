@@ -40,6 +40,8 @@
       gap: 10px;
       padding: 10px;
       align-items: flex-start;
+      justify-content: center;
+      width: 100%;
     }
 
     canvas { display: block; image-rendering: pixelated; }
@@ -64,12 +66,11 @@
 
     #controls {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      grid-template-rows: repeat(2, 1fr);
+      grid-template-columns: repeat(3, 64px);
+      grid-template-rows: repeat(2, 58px);
       gap: 8px;
       padding: 8px 16px 16px;
-      width: 100%;
-      max-width: 240px;
+      margin: 0 auto;
     }
 
     .btn {
