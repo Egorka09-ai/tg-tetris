@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Тетрис</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #0f0f1a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      color: #fff;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+    }
+
+    #header {
+      display: flex;
+      justify-content: space-around;
+      width: 100%;
+      max-width: 380px;
+      padding: 10px 16px;
+      background: #1a1a2e;
+      border-bottom: 1px solid #333;
+    }
+
+    .stat { text-align: center; }
+    .stat-label { font-size: 10px; color: #888; text-transform: uppercase; letter-spacing: 1px; }
+    .stat-value { font-size: 22px; font-weight: bold; color: #e94560; }
+
+    #game-wrapper {
+      display: flex;
+      gap: 10px;
+      padding: 10px;
+      align-items: flex-start;
+    }
+
+    canvas { display: block; image-rendering: pixelated; }
+
+    #board-canvas { border: 2px solid #e94560; border-radius: 2px; }
+
+    #sidebar {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .side-label {
+      font-size: 10px;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    #next-canvas { border: 1px solid #333; border-radius: 2px; }
+
+    #controls {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 8px;
+      padding: 8px 16px 16px;
+      width: 100%;
+      max-width: 240px;
+    }
+
+    .btn {
+      height: 58px;
+      border-radius: 14px;
+      border: 1px solid #333;
+      background: #1a1a2e;
+      color: #fff;
+      font-size: 24px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.08s, transform 0.08s;
+    }
+    .btn:active { background: #e94560; transform: scale(0.93); }
+
+    .btn-rotate { grid-column: 2; grid-row: 1; }
+    .btn-left   { grid-column: 1; grid-row: 2; }
+    .btn-down   { grid-column: 2; grid-row: 2; }
+    .btn-right  { grid-column: 3; grid-row: 2; }
+
+    #overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.88);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      z-index: 10;
+    }
+
+    #overlay h2 { font-size: 32px; color: #e94560; letter-spacing: 2px; }
+    #overlay .sub { font-size: 15px; color: #aaa; }
+    #overlay .final-score { font-size: 28px; font-weight: bold; color: #fff; }
+
+    #start-btn {
+      margin-top: 8px;
+      padding: 14px 48px;
+      background: #e94560;
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+      letter-spacing: 0.5px;
+    }
+    #start-btn:active { opacity: 0.85; }
+  </style>
+</head>
+<body>
+
+<div id="header">
+  <div class="stat">
+    <div class="stat-label">Счёт</div>
+    <div class="stat-value" id="score">0</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Уровень</div>
+    <div class="stat-value" id="level">1</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Линии</div>
+    <div class="stat-value" id="lines">0</div>
+  </div>
+</div>
+
+<div id="game-wrapper">
+  <canvas id="board-canvas"></canvas>
+  <div id="sidebar">
+    <div class="side-label">Next</div>
+    <canvas id="next-canvas"></canvas>
+  </div>
+</div>
+
+<div id="controls">
+  <button class="btn btn-rotate" id="btn-rotate">↻</button>
+  <button class="btn btn-left"   id="btn-left">◀</button>
+  <button class="btn btn-down"   id="btn-down">▼</button>
+  <button class="btn btn-right"  id="btn-right">▶</button>
+</div>
+
+<div id="overlay">
+  <h2>🟥 ТЕТРИС</h2>
+  <div class="sub">Собирай линии, набирай очки!</div>
+  <div class="final-score" id="final-score" style="display:none"></div>
+  <button id="start-btn">Начать игру</button>
+</div>
+
+<script>
+  if (window.Telegram?.WebApp) {
+    Telegram.WebApp.ready();
+    Telegram.WebApp.expand();
+  }
+
+  const COLS = 10, ROWS = 20;
+  const BLOCK = Math.floor(Math.min(window.innerWidth * 0.56, 200) / COLS);
+
+  const boardCanvas = document.getElementById('board-canvas');
+  boardCanvas.width  = COLS * BLOCK;
+  boardCanvas.height = ROWS * BLOCK;
+  const ctx = boardCanvas.getContext('2d');
+
+  const nextCanvas = document.getElementById('next-canvas');
+  nextCanvas.width  = 4 * BLOCK;
+  nextCanvas.height = 4 * BLOCK;
+  const nctx = nextCanvas.getContext('2d');
+
+  const COLORS = [
+    null,
+    '#00f0f0', // I
+    '#0000f0', // J
+    '#f0a000', // L
+    '#f0f000', // O
+    '#00f000', // S
+    '#a000f0', // T
+    '#f00000', // Z
+  ];
+
+  const SHAPES = [
+    null,
+    [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]], // I
+    [[2,0,0],[2,2,2],[0,0,0]],                   // J
+    [[0,0,3],[3,3,3],[0,0,0]],                   // L
+    [[4,4],[4,4]],                               // O
+    [[0,5,5],[5,5,0],[0,0,0]],                   // S
+    [[0,6,0],[6,6,6],[0,0,0]],                   // T
+    [[7,7,0],[0,7,7],[0,0,0]],                   // Z
+  ];
+
+  let board, piece, nextPiece, score, level, lines;
+  let dropCounter, dropInterval, lastTime, rafId, running;
+
+  function newBoard() {
+    return Array.from({length: ROWS}, () => new Array(COLS).fill(0));
+  }
+
+  function randomPiece() {
+    const t = Math.floor(Math.random() * 7) + 1;
+    const shape = SHAPES[t].map(r => [...r]);
+    return { t, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
+  }
+
+  function collides(b, p, dx = 0, dy = 0, shape = p.shape) {
+    for (let r = 0; r < shape.length; r++)
+      for (let c = 0; c < shape[r].length; c++)
+        if (shape[r][c]) {
+          const nx = p.x + c + dx, ny = p.y + r + dy;
+          if (ny >= ROWS || nx < 0 || nx >= COLS || (ny >= 0 && b[ny][nx])) return true;
+        }
+    return false;
+  }
+
+  function rotate(shape) {
+    const R = shape.length, C = shape[0].length;
+    const out = Array.from({length: C}, () => new Array(R).fill(0));
+    for (let r = 0; r < R; r++)
+      for (let c = 0; c < C; c++)
+        out[c][R - 1 - r] = shape[r][c];
+    return out;
+  }
+
+  function merge() {
+    for (let r = 0; r < piece.shape.length; r++)
+      for (let c = 0; c < piece.shape[r].length; c++)
+        if (piece.shape[r][c]) board[piece.y + r][piece.x + c] = piece.shape[r][c];
+  }
+
+  function clearLines() {
+    let cleared = 0;
+    for (let r = ROWS - 1; r >= 0; ) {
+      if (board[r].every(v => v)) {
+        board.splice(r, 1);
+        board.unshift(new Array(COLS).fill(0));
+        cleared++;
+      } else r--;
+    }
+    if (!cleared) return;
+    const pts = [0, 100, 300, 500, 800];
+    score += (pts[cleared] || 800) * level;
+    lines += cleared;
+    level = Math.floor(lines / 10) + 1;
+    dropInterval = Math.max(80, 1000 - (level - 1) * 85);
+    updateUI();
+    if (window.Telegram?.WebApp?.HapticFeedback)
+      Telegram.WebApp.HapticFeedback.impactOccurred('light');
+  }
+
+  function drop() {
+    if (!running) return;
+    if (collides(board, piece, 0, 1)) {
+      merge();
+      clearLines();
+      piece = nextPiece;
+      nextPiece = randomPiece();
+      if (collides(board, piece)) { endGame(); return; }
+    } else {
+      piece.y++;
+    }
+    dropCounter = 0;
+  }
+
+  function moveLeft()  { if (running && !collides(board, piece, -1, 0)) piece.x--; }
+  function moveRight() { if (running && !collides(board, piece, 1, 0))  piece.x++; }
+
+  function rotatePiece() {
+    if (!running) return;
+    const rot = rotate(piece.shape);
+    const kicks = [0, -1, 1, -2, 2];
+    for (const k of kicks) {
+      if (!collides(board, piece, k, 0, rot)) {
+        piece.shape = rot;
+        piece.x += k;
+        return;
+      }
+    }
+  }
+
+  function drawBlock(c, x, y, color, size) {
+    c.fillStyle = color;
+    c.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
+    c.fillStyle = 'rgba(255,255,255,0.25)';
+    c.fillRect(x * size + 1, y * size + 1, size - 2, 3);
+    c.fillStyle = 'rgba(0,0,0,0.2)';
+    c.fillRect(x * size + 1, y * size + size - 4, size - 2, 3);
+  }
+
+  function ghostY() {
+    let gy = piece.y;
+    while (!collides(board, { ...piece, y: gy + 1 })) gy++;
+    return gy;
+  }
+
+  function draw() {
+    ctx.fillStyle = '#0a0a14';
+    ctx.fillRect(0, 0, boardCanvas.width, boardCanvas.height);
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+    ctx.lineWidth = 0.5;
+    for (let r = 0; r < ROWS; r++)
+      for (let c = 0; c < COLS; c++)
+        ctx.strokeRect(c * BLOCK, r * BLOCK, BLOCK, BLOCK);
+
+    for (let r = 0; r < ROWS; r++)
+      for (let c = 0; c < COLS; c++)
+        if (board[r][c]) drawBlock(ctx, c, r, COLORS[board[r][c]], BLOCK);
+
+    // ghost
+    const gy = ghostY();
+    if (gy !== piece.y) {
+      for (let r = 0; r < piece.shape.length; r++)
+        for (let c = 0; c < piece.shape[r].length; c++)
+          if (piece.shape[r][c]) {
+            ctx.fillStyle = 'rgba(255,255,255,0.08)';
+            ctx.fillRect((piece.x+c)*BLOCK+1, (gy+r)*BLOCK+1, BLOCK-2, BLOCK-2);
+          }
+    }
+
+    // active piece
+    for (let r = 0; r < piece.shape.length; r++)
+      for (let c = 0; c < piece.shape[r].length; c++)
+        if (piece.shape[r][c]) drawBlock(ctx, piece.x+c, piece.y+r, COLORS[piece.shape[r][c]], BLOCK);
+
+    // next piece preview
+    nctx.fillStyle = '#0a0a14';
+    nctx.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
+    const nx = Math.floor((4 - nextPiece.shape[0].length) / 2);
+    const ny = Math.floor((4 - nextPiece.shape.length) / 2);
+    for (let r = 0; r < nextPiece.shape.length; r++)
+      for (let c = 0; c < nextPiece.shape[r].length; c++)
+        if (nextPiece.shape[r][c]) drawBlock(nctx, nx+c, ny+r, COLORS[nextPiece.shape[r][c]], BLOCK);
+  }
+
+  function updateUI() {
+    document.getElementById('score').textContent = score.toLocaleString();
+    document.getElementById('level').textContent = level;
+    document.getElementById('lines').textContent = lines;
+  }
+
+  function loop(time = 0) {
+    const delta = time - lastTime;
+    lastTime = time;
+    dropCounter += delta;
+    if (dropCounter >= dropInterval) drop();
+    draw();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function startGame() {
+    cancelAnimationFrame(rafId);
+    board = newBoard();
+    score = 0; level = 1; lines = 0;
+    dropInterval = 1000; dropCounter = 0; lastTime = 0;
+    piece = randomPiece();
+    nextPiece = randomPiece();
+    running = true;
+    updateUI();
+    document.getElementById('overlay').style.display = 'none';
+    document.getElementById('final-score').style.display = 'none';
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function endGame() {
+    running = false;
+    cancelAnimationFrame(rafId);
+    const fs = document.getElementById('final-score');
+    fs.textContent = `Счёт: ${score.toLocaleString()}`;
+    fs.style.display = 'block';
+    document.getElementById('overlay').querySelector('h2').textContent = 'Игра окончена';
+    document.getElementById('overlay').querySelector('.sub').textContent = 'Попробуй ещё раз!';
+    document.getElementById('start-btn').textContent = 'Играть снова';
+    document.getElementById('overlay').style.display = 'flex';
+  }
+
+  // Buttons
+  document.getElementById('start-btn').addEventListener('click', startGame);
+
+  function holdAction(fn) {
+    fn();
+    let t = setTimeout(function repeat() { fn(); t = setTimeout(repeat, 60); }, 220);
+    return () => clearTimeout(t);
+  }
+
+  ['btn-left','btn-right','btn-down'].forEach(id => {
+    const btn = document.getElementById(id);
+    let cancel;
+    const fn = id === 'btn-left' ? moveLeft : id === 'btn-right' ? moveRight : drop;
+    btn.addEventListener('pointerdown', e => { e.preventDefault(); cancel = holdAction(fn); });
+    btn.addEventListener('pointerup',   () => cancel && cancel());
+    btn.addEventListener('pointerleave',() => cancel && cancel());
+  });
+
+  document.getElementById('btn-rotate').addEventListener('pointerdown', e => {
+    e.preventDefault(); rotatePiece();
+  });
+
+  // Keyboard
+  const keyMap = {
+    ArrowLeft:  moveLeft,
+    ArrowRight: moveRight,
+    ArrowDown:  drop,
+    ArrowUp:    rotatePiece,
+    ' ':        rotatePiece,
+  };
+  document.addEventListener('keydown', e => {
+    if (keyMap[e.key]) { e.preventDefault(); keyMap[e.key](); }
+  });
+</script>
+</body>
+</html>
