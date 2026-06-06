@@ -34,6 +34,15 @@
     .hcol { text-align: center; }
     .lbl { font-size: 5px; color: #6a3ad0; margin-bottom: 3px; letter-spacing: 1px; }
     .val { font-size: 13px; color: #00f5ff; text-shadow: 0 0 8px rgba(0,245,255,0.5); }
+    #snd-btn {
+      position: fixed; top: 8px; left: 8px; z-index: 40;
+      width: 36px; height: 36px; border-radius: 10px;
+      border: 1px solid #3a1a80; background: rgba(20,8,56,0.85);
+      color: #00f5ff; font-size: 17px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #snd-btn:active { background: #241050; }
     #hearts { display: flex; gap: 3px; justify-content: center; align-items: center; height: 16px; }
     .heart { font-size: 15px; line-height: 1; color: #ff3b6b; text-shadow: 0 0 8px rgba(255,59,107,0.7); }
     .heart.lost { color: #3a1530; text-shadow: none; }
@@ -182,6 +191,7 @@
   </style>
 </head>
 <body>
+  <button id="snd-btn">🔊</button>
   <div id="header">
     <div class="hcol"><div class="lbl">УРОВЕНЬ</div><div class="val" id="lvl-val">1</div></div>
     <div class="hcol"><div class="lbl">МОНЕТЫ</div><div class="val" id="gem-val" style="color:#ffcc44;text-shadow:0 0 8px rgba(255,204,68,.5)">0</div></div>
@@ -224,6 +234,79 @@
   "use strict";
   var tg = window.Telegram && window.Telegram.WebApp;
   if (tg) { try { tg.ready(); tg.expand(); } catch(e){} }
+
+  // ---------- sound engine (Web Audio, procedural — no files) ----------
+  var Sound = (function(){
+    var KEY='plat_muted', MV=0.22;
+    var ctx=null, master=null, music=null;
+    var muted = (localStorage.getItem(KEY)==='1');
+    var lookahead=null, seq=null, bass=null, step=0, nextT=0, tempo=150, npb=4;
+    var NF={'A3':220,'B3':246.94,'C4':261.63,'D4':293.66,'E4':329.63,'G4':392,'A4':440,'B4':493.88,
+      'C5':523.25,'D5':587.33,'E5':659.25,'G5':783.99,'A5':880,'E3':164.81,'G3':196,'D3':146.83,'C3':130.81};
+    function N(n){ return n==='-'?0:(NF[n]||0); }
+    function init(){
+      if(ctx) return true;
+      var AC=window.AudioContext||window.webkitAudioContext; if(!AC) return false;
+      ctx=new AC();
+      master=ctx.createGain(); master.gain.value=muted?0:MV; master.connect(ctx.destination);
+      music=ctx.createGain(); music.gain.value=0.55; music.connect(master);
+      return true;
+    }
+    function resume(){ if(ctx&&ctx.state==='suspended'){ try{ctx.resume();}catch(e){} } }
+    function tone(freq,dur,type,vol,dest){
+      if(!ctx||!freq) return;
+      var o=ctx.createOscillator(), g=ctx.createGain();
+      o.type=type||'square'; o.frequency.value=freq;
+      g.connect(dest||master); o.connect(g);
+      var t=ctx.currentTime;
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.exponentialRampToValueAtTime(vol||0.3,t+0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+      o.start(t); o.stop(t+dur+0.03);
+    }
+    function slide(f1,f2,dur,type,vol){
+      if(!ctx) return;
+      var o=ctx.createOscillator(), g=ctx.createGain();
+      o.type=type||'square'; g.connect(master); o.connect(g);
+      var t=ctx.currentTime;
+      o.frequency.setValueAtTime(f1,t); o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+      g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol||0.3,t+0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+      o.start(t); o.stop(t+dur+0.03);
+    }
+    function sched(){
+      if(!ctx) return;
+      var spn=60/tempo/npb;
+      while(nextT < ctx.currentTime+0.12){
+        var f=seq[step%seq.length];
+        if(f>0) tone(f, spn*1.7, 'square', 0.16, music);
+        if(bass){ var bf=bass[step%bass.length]; if(bf>0) tone(bf, spn*1.9, 'triangle', 0.22, music); }
+        nextT+=spn; step++;
+      }
+    }
+    function startMusic(){
+      if(!init()) return; resume();
+      // energetic A-minor cyber riff (16th notes)
+      seq=['A4','E5','A4','C5','E5','D5','C5','A4','G4','D5','G4','B4','D5','C5','B4','G4'].map(N);
+      bass=['A3','-','-','-','A3','-','-','-','G3','-','-','-','G3','-','-','-'].map(N);
+      tempo=150; npb=4; step=0; nextT=ctx.currentTime+0.06;
+      if(lookahead) clearInterval(lookahead);
+      lookahead=setInterval(sched,25);
+    }
+    function stopMusic(){ if(lookahead){ clearInterval(lookahead); lookahead=null; } }
+    function toggleMute(){ muted=!muted; localStorage.setItem(KEY,muted?'1':'0'); if(master) master.gain.value=muted?0:MV; return muted; }
+    return {
+      init:init, resume:resume, startMusic:startMusic, stopMusic:stopMusic, toggleMute:toggleMute,
+      isMuted:function(){return muted;},
+      jump:function(){ slide(330,560,0.13,'square',0.28); },
+      djump:function(){ slide(520,840,0.14,'triangle',0.28); },
+      coin:function(){ tone(880,0.06,'square',0.26); setTimeout(function(){tone(1320,0.09,'square',0.26);},55); },
+      stomp:function(){ slide(400,120,0.16,'sawtooth',0.3); },
+      hurt:function(){ slide(300,90,0.3,'sawtooth',0.32); },
+      win:function(){ [523,659,784,1046].forEach(function(f,i){ setTimeout(function(){tone(f,0.13,'square',0.26);},i*90); }); },
+      over:function(){ [392,330,262,196].forEach(function(f,i){ setTimeout(function(){tone(f,0.2,'triangle',0.3);},i*150); }); }
+    };
+  })();
 
   // ---------- storage ----------
   function ls(key, def){ try { var v = localStorage.getItem(key); return v===null?def:v; } catch(e){ return def; } }
@@ -381,6 +464,7 @@
     parseLevel(currentMap);
     state='play';
     updHud();
+    Sound.startMusic();
     requestAnimationFrame(loop);
   }
 
@@ -394,6 +478,7 @@
 
   function loseLife(){
     lives--;
+    Sound.hurt();
     spawnParticles(player.x+player.w/2, player.y+player.h/2, curSkin().body, 18);
     renderHearts(lives);          // break the heart just lost
     if (lives<=0){ deadGame(); return; }
@@ -411,6 +496,7 @@
 
   function deadGame(){
     endRewards();
+    Sound.stopMusic(); Sound.over();
     state='dead';
     showOverlay('ИГРА<br>ОКОНЧЕНА', '#ff4df0', 'ТЫ ПРОШЁЛ '+levelIndex+' УР.');
   }
@@ -488,8 +574,8 @@
     if (p.jumpBuf>0){
       if (p.coyote>0 || p.jumps>0){
         // first jump from ground/coyote, or air jump (double)
-        if (p.coyote>0){ p.vy = -JUMP; p.jumps=1; p.coyote=0; }
-        else if (p.jumps>0){ p.vy = -JUMP*0.92; p.jumps=0; spawnParticles(p.x+p.w/2,p.y+p.h,curSkin().glow,8); }
+        if (p.coyote>0){ p.vy = -JUMP; p.jumps=1; p.coyote=0; Sound.jump(); }
+        else if (p.jumps>0){ p.vy = -JUMP*0.92; p.jumps=0; spawnParticles(p.x+p.w/2,p.y+p.h,curSkin().glow,8); Sound.djump(); }
         p.jumpBuf=0;
       }
     }
@@ -546,7 +632,7 @@
           spawnParticles(en.x+en.w/2, en.y+en.h/2, '#ff4df0', 14);
           enemies.splice(e,1); e--;
           p.vy = -JUMP*0.6; p.jumps=1;
-          sessionCoins += 5; updHud();
+          sessionCoins += 5; updHud(); Sound.stomp();
           continue;
         } else {
           loseLife(); return;
@@ -561,7 +647,7 @@
       var dx = (p.x+p.w/2) - gm.x, dy=(p.y+p.h/2) - gm.y;
       if (dx*dx+dy*dy < 26*26){
         gm.got=true; sessionCoins += 2; updHud();
-        spawnParticles(gm.x, gm.y, '#ffcc44', 8);
+        spawnParticles(gm.x, gm.y, '#ffcc44', 8); Sound.coin();
       }
     }
 
@@ -579,6 +665,7 @@
   function levelClear(){
     sessionCoins += 25; // level bonus
     spawnParticles(flag.x, flag.y-20, '#aaff00', 26);
+    Sound.win();
     state='levelclear';
     var t = setTimeout(function(){ nextLevel(); }, 700);
   }
@@ -903,6 +990,12 @@
   document.getElementById('shop-close').addEventListener('click', function(){ shopEl.classList.remove('open'); });
 
   // ---------- boot ----------
+  var sndBtn = document.getElementById('snd-btn');
+  sndBtn.textContent = Sound.isMuted() ? '🔇' : '🔊';
+  sndBtn.addEventListener('click', function(){
+    Sound.init(); Sound.resume();
+    sndBtn.textContent = Sound.toggleMute() ? '🔇' : '🔊';
+  });
   window.addEventListener('resize', function(){ fitCanvas(); if (state!=='play'&&state!=='levelclear') draw(); });
   fitCanvas();
   updHud();

@@ -14,6 +14,15 @@
       width: 100vw; height: 100vh;
     }
     canvas { display: block; }
+    #snd-btn {
+      position: fixed; top: 10px; left: 10px; z-index: 40;
+      width: 38px; height: 38px; border-radius: 11px;
+      border: 2px solid rgba(255,255,255,0.45); background: rgba(0,0,0,0.22);
+      color: #fff; font-size: 18px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #snd-btn:active { background: rgba(0,0,0,0.4); }
     /* Shop */
     #shop {
       position: fixed; inset: 0; background: rgba(20,60,90,0.97);
@@ -47,6 +56,7 @@
   </style>
 </head>
 <body>
+<button id="snd-btn">🔊</button>
 <canvas id="c"></canvas>
 
 <div id="shop">
@@ -61,6 +71,47 @@
 
 <script>
   if (window.Telegram?.WebApp) { Telegram.WebApp.ready(); Telegram.WebApp.expand(); }
+
+  // ── Sound engine (Web Audio, procedural) — light bouncy tune ──
+  const Sound = (function(){
+    const KEY='flappy_muted', MV=0.2;
+    let ctx=null, master=null, music=null;
+    let muted = localStorage.getItem(KEY)==='1';
+    let look=null, seq=null, bass=null, step=0, nextT=0, tempo=132, npb=2;
+    const NF={'C3':130.81,'F3':174.61,'G3':196,'G4':392,'B4':493.88,'C5':523.25,'D5':587.33,
+      'E5':659.25,'F5':698.46,'G5':783.99,'A5':880};
+    const N=n=>n==='-'?0:(NF[n]||0);
+    function init(){ if(ctx) return true; const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return false;
+      ctx=new AC(); master=ctx.createGain(); master.gain.value=muted?0:MV; master.connect(ctx.destination);
+      music=ctx.createGain(); music.gain.value=0.5; music.connect(master); return true; }
+    function resume(){ if(ctx&&ctx.state==='suspended'){ try{ctx.resume();}catch(e){} } }
+    function tone(freq,dur,type,vol,dest){ if(!ctx||!freq) return;
+      const o=ctx.createOscillator(), g=ctx.createGain(); o.type=type||'square'; o.frequency.value=freq;
+      g.connect(dest||master); o.connect(g); const t=ctx.currentTime;
+      g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol||0.3,t+0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+dur); o.start(t); o.stop(t+dur+0.03); }
+    function slide(f1,f2,dur,type,vol){ if(!ctx) return;
+      const o=ctx.createOscillator(), g=ctx.createGain(); o.type=type||'square'; g.connect(master); o.connect(g);
+      const t=ctx.currentTime; o.frequency.setValueAtTime(f1,t); o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+      g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol||0.3,t+0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+dur); o.start(t); o.stop(t+dur+0.03); }
+    function sched(){ if(!ctx) return; const spn=60/tempo/npb;
+      while(nextT<ctx.currentTime+0.12){
+        const f=seq[step%seq.length]; if(f>0) tone(f, spn*1.5, 'square', 0.13, music);
+        if(bass){ const bf=bass[step%bass.length]; if(bf>0) tone(bf, spn*1.8, 'triangle', 0.2, music); }
+        nextT+=spn; step++; } }
+    function startMusic(){ if(!init()) return; resume();
+      seq=['C5','E5','G5','E5','F5','A5','G5','E5','D5','F5','E5','C5','G4','B4','C5','-'].map(N);
+      bass=['C3','-','G3','-','F3','-','G3','-','C3','-','G3','-','G3','-','C3','-'].map(N);
+      tempo=132; npb=2; step=0; nextT=ctx.currentTime+0.06;
+      if(look) clearInterval(look); look=setInterval(sched,25); }
+    function stopMusic(){ if(look){ clearInterval(look); look=null; } }
+    function toggleMute(){ muted=!muted; localStorage.setItem(KEY,muted?'1':'0'); if(master) master.gain.value=muted?0:MV; return muted; }
+    return { init, resume, startMusic, stopMusic, toggleMute, isMuted:()=>muted,
+      flap:()=>slide(420,720,0.1,'square',0.22),
+      point:()=>{ tone(880,0.07,'square',0.24); setTimeout(()=>tone(1170,0.1,'square',0.24),60); },
+      hit:()=>{ slide(500,80,0.32,'sawtooth',0.3); } };
+  })();
 
   // ── Shop data ──────────────────────────────────────────────────
   const BIRDS = [
@@ -164,10 +215,11 @@
 
   function flap() {
     if (shopOpen) return;
-    if (state==='dead')  { initGame(); state='playing'; lastPipe=lastTime; }
-    else if (state==='start') { state='playing'; lastPipe=lastTime; }
+    if (state==='dead')  { initGame(); state='playing'; lastPipe=lastTime; Sound.startMusic(); }
+    else if (state==='start') { state='playing'; lastPipe=lastTime; Sound.startMusic(); }
     if (state==='playing') {
       bird.vy=FLAP_V;
+      Sound.flap();
       if(window.Telegram?.WebApp?.HapticFeedback) Telegram.WebApp.HapticFeedback.impactOccurred('light');
     }
   }
@@ -366,7 +418,7 @@
       if(!p.passed&&p.x+PIPE_W<bird.x){
         p.passed=true; score++;
         coins+=3;
-        save();
+        save(); Sound.point();
         if(score>best){ best=score; localStorage.setItem('flappy_best',best); }
         if(window.Telegram?.WebApp?.HapticFeedback) Telegram.WebApp.HapticFeedback.impactOccurred('medium');
       }
@@ -376,6 +428,7 @@
     bird.angle=Math.max(-.5,Math.min(1.3,bird.vy*.06));
     if(collides()){
       state='dead';
+      Sound.stopMusic(); Sound.hit();
       if(window.Telegram?.WebApp?.HapticFeedback) Telegram.WebApp.HapticFeedback.notificationOccurred('error');
     }
   }
@@ -482,6 +535,14 @@
   document.getElementById('shop-close').addEventListener('click',()=>{
     shopOpen=false;
     document.getElementById('shop').classList.remove('open');
+  });
+
+  const sndBtn=document.getElementById('snd-btn');
+  sndBtn.textContent = Sound.isMuted()?'🔇':'🔊';
+  sndBtn.addEventListener('pointerdown', e=>{
+    e.stopPropagation();
+    Sound.init(); Sound.resume();
+    sndBtn.textContent = Sound.toggleMute()?'🔇':'🔊';
   });
 
   initGame();

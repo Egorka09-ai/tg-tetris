@@ -151,6 +151,15 @@
       backdrop-filter: blur(8px);
     }
     #shop.open { display: flex; }
+    #snd-btn {
+      position: fixed; top: 8px; left: 8px; z-index: 40;
+      width: 36px; height: 36px; border-radius: 10px;
+      border: 1px solid rgba(0,245,255,0.3); background: rgba(5,5,16,0.8);
+      color: #00f5ff; font-size: 17px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #snd-btn:active { background: rgba(0,245,255,0.12); }
     #shop h2 {
       font-size: 20px; font-weight: 900; letter-spacing: 4px;
       color: #00f5ff; text-shadow: 0 0 16px rgba(0,245,255,0.8);
@@ -305,6 +314,7 @@
   </style>
 </head>
 <body>
+<button id="snd-btn">🔊</button>
 <div id="app">
   <div id="header">
     <div class="stat">
@@ -377,6 +387,47 @@
 
 <script>
   if (window.Telegram?.WebApp) { Telegram.WebApp.ready(); Telegram.WebApp.expand(); }
+
+  // ── Sound engine (Web Audio, procedural) — Korobeiniki theme ──
+  const Sound = (function(){
+    const KEY='tetris_muted', MV=0.2;
+    let ctx=null, master=null, music=null;
+    let muted = localStorage.getItem(KEY)==='1';
+    let look=null, seq=null, bass=null, step=0, nextT=0, tempo=152, npb=2;
+    const NF={'A3':220,'B3':246.94,'C4':261.63,'D4':293.66,'E4':329.63,'F4':349.23,'G4':392,'Gs4':415.3,'A4':440,'B4':493.88,
+      'C5':523.25,'D5':587.33,'E5':659.25,'F5':698.46,'G5':783.99,'A5':880,'E3':164.81,'A2':110,'B2':123.47,'E2':82.41,'Gs3':207.65};
+    const N=n=>n==='-'?0:(NF[n]||0);
+    function init(){ if(ctx) return true; const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return false;
+      ctx=new AC(); master=ctx.createGain(); master.gain.value=muted?0:MV; master.connect(ctx.destination);
+      music=ctx.createGain(); music.gain.value=0.5; music.connect(master); return true; }
+    function resume(){ if(ctx&&ctx.state==='suspended'){ try{ctx.resume();}catch(e){} } }
+    function tone(freq,dur,type,vol,dest){ if(!ctx||!freq) return;
+      const o=ctx.createOscillator(), g=ctx.createGain(); o.type=type||'square'; o.frequency.value=freq;
+      g.connect(dest||master); o.connect(g); const t=ctx.currentTime;
+      g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol||0.3,t+0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+dur); o.start(t); o.stop(t+dur+0.03); }
+    function sched(){ if(!ctx) return; const spn=60/tempo/npb;
+      while(nextT<ctx.currentTime+0.12){
+        const f=seq[step%seq.length]; if(f>0) tone(f, spn*1.5, 'square', 0.16, music);
+        if(bass){ const bf=bass[step%bass.length]; if(bf>0) tone(bf, spn*1.8, 'triangle', 0.22, music); }
+        nextT+=spn; step++; } }
+    function startMusic(){ if(!init()) return; resume();
+      // Korobeiniki (Tetris A-theme), 8th-note grid; '-' holds previous
+      seq=['E5','-','B4','C5','D5','-','C5','B4', 'A4','-','A4','C5','E5','-','D5','C5',
+           'B4','-','B4','C5','D5','-','E5','-', 'C5','-','A4','-','A4','-','-','-'].map(N);
+      bass=['E3','-','E3','-','A3','-','A3','-', 'A3','-','A3','-','A3','-','A3','-',
+            'Gs3','-','Gs3','-','E3','-','E3','-', 'A3','-','A3','-','A3','-','-','-'].map(N);
+      tempo=152; npb=2; step=0; nextT=ctx.currentTime+0.06;
+      if(look) clearInterval(look); look=setInterval(sched,25); }
+    function stopMusic(){ if(look){ clearInterval(look); look=null; } }
+    function toggleMute(){ muted=!muted; localStorage.setItem(KEY,muted?'1':'0'); if(master) master.gain.value=muted?0:MV; return muted; }
+    return { init, resume, startMusic, stopMusic, toggleMute, isMuted:()=>muted,
+      move:()=>tone(220,0.04,'square',0.18),
+      rotate:()=>tone(440,0.05,'square',0.2),
+      drop:()=>tone(140,0.08,'triangle',0.26),
+      line:n=>{ const base=[523,659,784,1046]; for(let i=0;i<Math.min(4,n)+1;i++) setTimeout(()=>tone(base[Math.min(i,3)],0.11,'square',0.24),i*70); },
+      over:()=>[392,330,262,196].forEach((f,i)=>setTimeout(()=>tone(f,0.22,'triangle',0.3),i*160)) };
+  })();
 
   // ── Block themes ──────────────────────────────────────────────
   const THEMES = [
@@ -506,6 +557,7 @@
     coins += (coinPts[cleared]||60);
     saveShop(); syncCoinsUI();
     updateUI();
+    Sound.line(cleared);
     if(window.Telegram?.WebApp?.HapticFeedback)
       Telegram.WebApp.HapticFeedback.impactOccurred('medium');
   }
@@ -513,20 +565,20 @@
   function drop() {
     if(!running) return;
     if(collides(board, piece, 0, 1)) {
-      merge(); clearLines();
+      Sound.drop(); merge(); clearLines();
       piece = nextPiece; nextPiece = randomPiece();
       if(collides(board, piece)) { endGame(); return; }
     } else piece.y++;
     dropCounter=0;
   }
 
-  function moveLeft()  { if(running && !collides(board,piece,-1,0)) piece.x--; }
-  function moveRight() { if(running && !collides(board,piece, 1,0)) piece.x++; }
+  function moveLeft()  { if(running && !collides(board,piece,-1,0)) { piece.x--; Sound.move(); } }
+  function moveRight() { if(running && !collides(board,piece, 1,0)) { piece.x++; Sound.move(); } }
   function rotatePiece() {
     if(!running) return;
     const rot=rotate(piece.shape);
     for(const k of [0,-1,1,-2,2]) {
-      if(!collides(board,piece,k,0,rot)) { piece.shape=rot; piece.x+=k; return; }
+      if(!collides(board,piece,k,0,rot)) { piece.shape=rot; piece.x+=k; Sound.rotate(); return; }
     }
   }
 
@@ -636,11 +688,13 @@
     document.getElementById('overlay').style.display='none';
     document.getElementById('final-score').style.display='none';
     timerInterval=setInterval(updateTimer,500);
+    Sound.startMusic();
     rafId=requestAnimationFrame(loop);
   }
 
   function endGame() {
     running=false; cancelAnimationFrame(rafId); clearInterval(timerInterval);
+    Sound.stopMusic(); Sound.over();
     if(window.Telegram?.WebApp?.HapticFeedback)
       Telegram.WebApp.HapticFeedback.notificationOccurred('error');
     const fs=document.getElementById('final-score');
@@ -720,6 +774,13 @@
   });
   document.getElementById('shop-close').addEventListener('click',()=>{
     document.getElementById('shop').classList.remove('open');
+  });
+
+  const sndBtn=document.getElementById('snd-btn');
+  sndBtn.textContent = Sound.isMuted()?'🔇':'🔊';
+  sndBtn.addEventListener('click',()=>{
+    Sound.init(); Sound.resume();
+    sndBtn.textContent = Sound.toggleMute()?'🔇':'🔊';
   });
 </script>
 </body>
