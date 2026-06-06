@@ -104,7 +104,12 @@
   const ctx = canvas.getContext('2d');
   ctx.scale(DPR,DPR);
 
-  const GRAVITY=0.38, FLAP_V=-7, BIRD_R=18, PIPE_W=56, PIPE_GAP=138, PIPE_SPD=2.2, GROUND_H=64;
+  const GRAVITY=0.38, FLAP_V=-7, BIRD_R=18, PIPE_W=56, GROUND_H=64;
+  const BASE_GAP=140, MIN_GAP=110, BASE_SPD=2.2, MAX_SPD=4.3;
+  // difficulty ramps with score, but stays "within reason"
+  function curGap()  { return Math.max(MIN_GAP, BASE_GAP - score*1.1); }
+  function curSpeed(){ return Math.min(MAX_SPD, BASE_SPD + score*0.045); }
+  function curInterval(){ return Math.max(1150, 1750 - score*18); }
 
   let bird, pipes, clouds, score, state, lastTime, lastPipe, shopOpen=false;
   let shopBtnRect={x:0,y:0,w:0,h:0};
@@ -126,6 +131,27 @@
     roundRect(cx-w/2, cy-h/2, w, h, 10);
     ctx.fillStyle=bg; ctx.fill();
     ctx.fillStyle=color; ctx.fillText(text,cx,cy);
+    ctx.textBaseline='alphabetic';
+  }
+  // drawn gold coin (emoji 🪙 renders as a tofu box in canvas on some devices)
+  function drawCoin(x,y,r){
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
+    ctx.fillStyle='#ffcf33'; ctx.fill();
+    ctx.lineWidth=Math.max(1,r*0.2); ctx.strokeStyle='#d99e00'; ctx.stroke();
+    ctx.fillStyle='#fff2b0';
+    ctx.beginPath(); ctx.arc(x-r*0.3,y-r*0.3,r*0.34,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+  // coin chip: drawn coin + number (no emoji)
+  function drawCoinChip(val, cx, cy){
+    ctx.font=`bold ${Math.floor(W*.04)}px Arial`;
+    const cs=String(val), tw=ctx.measureText(cs).width, w=tw+44, h=30;
+    roundRect(cx-w/2, cy-h/2, w, h, 10);
+    ctx.fillStyle='rgba(255,215,0,0.16)'; ctx.fill();
+    drawCoin(cx-w/2+17, cy, 9);
+    ctx.fillStyle='#ffd700'; ctx.textAlign='left'; ctx.textBaseline='middle';
+    ctx.fillText(cs, cx-w/2+30, cy);
     ctx.textBaseline='alphabetic';
   }
 
@@ -159,8 +185,8 @@
   });
   document.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();flap();}});
 
-  function pipeY() {
-    const min=70, max=H-GROUND_H-PIPE_GAP-70;
+  function pipeY(gap) {
+    const min=70, max=H-GROUND_H-gap-70;
     return min+Math.random()*(max-min);
   }
 
@@ -190,9 +216,9 @@
     }
   }
 
-  function drawPipe(x,topH) {
+  function drawPipe(x,topH,gap) {
     const sky=getSky();
-    const botY=topH+PIPE_GAP, botH=H-GROUND_H-botY, cap=10;
+    const botY=topH+gap, botH=H-GROUND_H-botY, cap=10;
     const g1=ctx.createLinearGradient(x,0,x+PIPE_W,0);
     g1.addColorStop(0,sky.pipe1); g1.addColorStop(.5,sky.pipe2); g1.addColorStop(1,sky.piped);
     ctx.fillStyle=g1;
@@ -248,7 +274,7 @@
     if(by+br>=H-GROUND_H||by-br<=0) return true;
     for(const p of pipes){
       if(bx+br>p.x&&bx-br<p.x+PIPE_W){
-        if(by-br<p.topH||by+br>p.topH+PIPE_GAP) return true;
+        if(by-br<p.topH||by+br>p.topH+p.gap) return true;
       }
     }
     return false;
@@ -258,10 +284,15 @@
     ctx.fillStyle='#fff'; ctx.shadowColor='rgba(0,0,0,0.3)'; ctx.shadowBlur=4;
     ctx.font=`bold ${Math.floor(W*.1)}px Arial`; ctx.textAlign='center';
     ctx.fillText(score,W/2,68); ctx.shadowBlur=0;
-    // coins top-right
-    ctx.font=`bold ${Math.floor(W*.038)}px Arial`; ctx.textAlign='right';
-    ctx.fillStyle='rgba(255,220,0,0.9)'; ctx.shadowColor='rgba(0,0,0,0.2)'; ctx.shadowBlur=2;
-    ctx.fillText('🪙 '+coins, W-10, 34); ctx.shadowBlur=0;
+    // coins top-right: drawn coin + number (no emoji)
+    const cs=String(coins);
+    ctx.font=`bold ${Math.floor(W*.04)}px Arial`;
+    const tw=ctx.measureText(cs).width;
+    const startX=W-12-tw-16;
+    drawCoin(startX+8, 28, 8);
+    ctx.fillStyle='rgba(255,225,80,0.95)'; ctx.textAlign='left'; ctx.textBaseline='middle';
+    ctx.fillText(cs, startX+20, 28);
+    ctx.textBaseline='alphabetic';
   }
 
   function drawShopBtn() {
@@ -272,7 +303,7 @@
     ctx.lineWidth=2; ctx.strokeStyle='rgba(255,255,255,0.42)'; ctx.stroke();
     ctx.fillStyle='#fff'; ctx.textAlign='center'; ctx.textBaseline='middle';
     ctx.font=`bold ${Math.floor(W*.045)}px Arial`;
-    ctx.fillText('🛒 МАГАЗИН', W/2, by+bh/2);
+    ctx.fillText('МАГАЗИН СКИНОВ', W/2, by+bh/2);
     ctx.textBaseline='alphabetic';
   }
 
@@ -303,12 +334,12 @@
       const pulse=0.55+0.45*Math.sin(t*.006);
       ctx.globalAlpha=pulse;
       ctx.fillStyle='#fff'; ctx.font=`bold ${Math.floor(W*.046)}px Arial`;
-      ctx.fillText('👆 НАЖМИ ЧТОБЫ НАЧАТЬ',W/2,py+ph*0.93);
+      ctx.fillText('НАЖМИ ЧТОБЫ НАЧАТЬ',W/2,py+ph*0.93);
       ctx.globalAlpha=1;
       // stat chips
       const chipY=py+ph+H*0.05;
-      drawChip('🏆 '+best, W*0.34, chipY, 'rgba(255,255,255,0.14)', '#fff');
-      drawChip('🪙 '+coins, W*0.66, chipY, 'rgba(255,215,0,0.16)', '#ffd700');
+      drawChip('РЕКОРД: '+best, W*0.32, chipY, 'rgba(255,255,255,0.14)', '#fff');
+      drawCoinChip(coins, W*0.70, chipY);
       drawShopBtn();
     }
     if(state==='dead'){
@@ -319,9 +350,9 @@
       ctx.font=`${Math.floor(W*.07)}px Arial`;  ctx.fillText('Счёт: '+score,W/2,H*.43);
       ctx.font=`${Math.floor(W*.045)}px Arial`; ctx.fillStyle='rgba(255,255,255,.6)';
       ctx.fillText('Рекорд: '+best,W/2,H*.52);
-      ctx.fillText('🪙 '+coins+' монет',W/2,H*.59);
+      drawCoinChip(coins, W/2, H*.60);
       ctx.font=`${Math.floor(W*.036)}px Arial`; ctx.fillStyle='rgba(255,255,255,.4)';
-      ctx.fillText('Нажми чтобы снова',W/2,H*.68);
+      ctx.fillText('Нажми чтобы снова',W/2,H*.69);
       drawShopBtn();
     }
   }
@@ -329,8 +360,9 @@
   // one fixed physics tick (60Hz) — keeps speed identical on 60/120/144Hz screens
   function step() {
     clouds.forEach(cl=>{cl.x-=.3; if(cl.x<-70) cl.x=W+70;});
+    const spd=curSpeed();
     pipes.forEach(p=>{
-      p.x-=PIPE_SPD;
+      p.x-=spd;
       if(!p.passed&&p.x+PIPE_W<bird.x){
         p.passed=true; score++;
         coins+=3;
@@ -357,8 +389,9 @@
     if(dt>200) dt=200; // clamp after tab switch
     drawSky(); drawClouds();
     if(state==='playing'){
-      if(ts-lastPipe>1750){
-        pipes.push({x:W,topH:pipeY(),passed:false});
+      if(ts-lastPipe>curInterval()){
+        const g=curGap();
+        pipes.push({x:W,topH:pipeY(g),gap:g,passed:false});
         lastPipe=ts;
       }
       accF+=dt;
@@ -372,7 +405,7 @@
     } else {
       bird.y=H*.45+Math.sin(ts*.003)*8;
     }
-    pipes.forEach(p=>drawPipe(p.x,p.topH));
+    pipes.forEach(p=>drawPipe(p.x,p.topH,p.gap));
     drawGround();
     drawBird(bird.x,bird.y,bird.angle);
     drawScore();

@@ -34,6 +34,16 @@
     .hcol { text-align: center; }
     .lbl { font-size: 5px; color: #6a3ad0; margin-bottom: 3px; letter-spacing: 1px; }
     .val { font-size: 13px; color: #00f5ff; text-shadow: 0 0 8px rgba(0,245,255,0.5); }
+    #hearts { display: flex; gap: 3px; justify-content: center; align-items: center; height: 16px; }
+    .heart { font-size: 15px; line-height: 1; color: #ff3b6b; text-shadow: 0 0 8px rgba(255,59,107,0.7); }
+    .heart.lost { color: #3a1530; text-shadow: none; }
+    .heart.breaking { animation: hbreak 0.5s ease forwards; }
+    @keyframes hbreak {
+      0%   { transform: scale(1.4) rotate(0deg); color: #ff3b6b; }
+      30%  { transform: scale(1.3) rotate(-18deg); }
+      60%  { transform: scale(1.1) rotate(14deg); color: #ff8aa6; }
+      100% { transform: scale(0.85) rotate(8deg); color: #3a1530; text-shadow: none; }
+    }
     #coins-bar {
       width: 100%; padding: 3px 16px;
       background: #0c0428; border-bottom: 1px solid #1c0a48;
@@ -175,7 +185,7 @@
   <div id="header">
     <div class="hcol"><div class="lbl">УРОВЕНЬ</div><div class="val" id="lvl-val">1</div></div>
     <div class="hcol"><div class="lbl">МОНЕТЫ</div><div class="val" id="gem-val" style="color:#ffcc44;text-shadow:0 0 8px rgba(255,204,68,.5)">0</div></div>
-    <div class="hcol"><div class="lbl">ЖИЗНИ</div><div class="val" id="life-val" style="color:#ff4df0;text-shadow:0 0 8px rgba(255,77,240,.5)">3</div></div>
+    <div class="hcol"><div class="lbl">ЖИЗНИ</div><div id="hearts"></div></div>
   </div>
   <div id="coins-bar"><span>🪙 <span id="coins-val">0</span> МОНЕТ</span></div>
 
@@ -252,53 +262,73 @@
 
   // ---------- level format ----------
   // Tiles: '#'=ground, '='=platform, 'C'=coin, 'S'=spike, 'E'=enemy(patrol), 'P'=player start, 'F'=flag
-  var TS = 40; // tile size in world units
-  var LEVELS = [
-    [
-      "                                          ",
-      "                                          ",
-      "                          CCC             ",
-      "                         =====            ",
-      "             C                        F   ",
-      "            ===          C           ###  ",
-      "      C            E    ===          ###  ",
-      "  P  ===   C  ===========   S S      ###  ",
-      "########  ====###########  #####  =======#",
-      "########################  ########=======#",
-      "##########################################"
-    ],
-    [
-      "                                                ",
-      "        CCC                      C  C  C        ",
-      "       =====                    ==========      ",
-      "                  E                          F  ",
-      "            C   =====      C                ### ",
-      "    P      ===        S   ===   E    S S    ### ",
-      "   ===  C        ===============================",
-      "######====#  S S  ##############################",
-      "######    #########  ###########################",
-      "######  E  ########  ###########################",
-      "################################################"
-    ],
-    [
-      "                                                        ",
-      "                  C C C                          CCCCC  ",
-      "                 =======          E             ======= ",
-      "      C                       =======                F  ",
-      "     ===     E       C                          E   ### ",
-      "  P      S S    =========    S S S    ====  C  ===  ### ",
-      " ===  ============      ===========  ====  ====     ### ",
-      "####          S S S                            S S S####",
-      "####  E  ###########  ####  ##########  ###############",
-      "########################################################",
-      "########################################################"
-    ]
-  ];
+  var TS = 40;        // tile size in world units
+  var H_ROWS = 11;    // grid height
+
+  // Procedural level generator — endless, scales with level number n (0-based).
+  // Longer + harder each level: more gaps, spikes, enemies, narrower footing.
+  function genLevel(n){
+    var len = Math.min(180, 50 + n*14);                 // length grows with level
+    var maxGap     = Math.min(4, 2 + Math.floor(n/4));  // pit width
+    var gapChance  = Math.min(0.30, 0.07 + n*0.02);
+    var spikeChance= Math.min(0.24, 0.05 + n*0.016);
+    var enemyChance= Math.min(0.20, 0.04 + n*0.013);
+    var coinChance = 0.17;
+
+    var grid = [];
+    for (var r=0;r<H_ROWS;r++){ var row=[]; for (var k=0;k<len;k++) row.push(' '); grid.push(row); }
+    function setGround(c, top){ for (var r=top;r<H_ROWS;r++) grid[r][c]='#'; }
+
+    var groundTop = 9, c = 0, lastSpike = false, safeCols = 0;
+    // safe start strip
+    for (; c<6; c++) setGround(c, groundTop);
+    grid[groundTop-1][1] = 'P';
+
+    while (c < len-6){
+      // pit
+      if (safeCols<=0 && c>7 && Math.random()<gapChance){
+        var gw = 1 + Math.floor(Math.random()*maxGap);
+        if (gw>=3 && Math.random()<0.65){               // rescue platform + coin mid-pit
+          var pc = c + Math.floor(gw/2);
+          if (pc<len){ grid[groundTop-2][pc]='='; if (groundTop-3>=0) grid[groundTop-3][pc]='C'; }
+        }
+        c += gw; safeCols = 1; lastSpike = false;
+        continue;
+      }
+      // gentle elevation change
+      if (Math.random()<0.16){
+        groundTop = Math.max(7, Math.min(9, groundTop + (Math.random()<0.5?-1:1)));
+      }
+      setGround(c, groundTop);
+      var surf = groundTop-1;
+      if (safeCols>0){ safeCols--; lastSpike=false; }
+      else {
+        var roll = Math.random();
+        if (!lastSpike && roll < spikeChance){ grid[surf][c]='S'; lastSpike=true; }
+        else if (roll < spikeChance+enemyChance){ grid[surf][c]='E'; lastSpike=false; }
+        else { lastSpike=false; if (Math.random()<coinChance) grid[surf][c]='C'; }
+      }
+      // floating platform with a coin above
+      if (Math.random()<0.13){
+        var pr = groundTop-3-Math.floor(Math.random()*2);
+        if (pr>=1){ grid[pr][c]='='; if (pr-1>=0) grid[pr-1][c]='C'; }
+      }
+      c++;
+    }
+    // safe end strip + flag
+    groundTop = 9;
+    for (; c<len; c++) setGround(c, groundTop);
+    grid[groundTop-1][len-3] = 'F';
+
+    return grid.map(function(rw){ return rw.join(''); });
+  }
 
   // ---------- game state ----------
   var state = 'menu'; // menu, play, dead, win, levelclear
   var levelIndex = 0;
+  var MAXLIVES = 3;
   var lives = 3;
+  var currentMap = null;
   var sessionCoins = 0;
   var solids = [];   // {x,y,w,h}
   var spikes = [];   // {x,y,w,h}
@@ -321,8 +351,7 @@
   // physics
   var GRAV = 0.9, MOVE = 0.9, FRICTION = 0.8, MAXVX = 6.2, JUMP = 15.2, MAXFALL = 18;
 
-  function parseLevel(idx){
-    var map = LEVELS[idx];
+  function parseLevel(map){
     solids = []; spikes = []; gems = []; enemies = []; flag = null; particles = [];
     worldW = 0; worldH = map.length * TS;
     for (var r=0;r<map.length;r++){
@@ -345,19 +374,20 @@
   }
 
   function startGame(){
-    levelIndex = 0; lives = 3; sessionCoins = 0;
+    levelIndex = 0; lives = MAXLIVES; sessionCoins = 0;
     document.getElementById('overlay').style.display='none';
     document.getElementById('controls').classList.add('visible');
-    parseLevel(levelIndex);
+    currentMap = genLevel(levelIndex);
+    parseLevel(currentMap);
     state='play';
     updHud();
     requestAnimationFrame(loop);
   }
 
   function nextLevel(){
-    levelIndex++;
-    if (levelIndex >= LEVELS.length){ winGame(); return; }
-    parseLevel(levelIndex);
+    levelIndex++;                 // endless — keeps getting longer & harder
+    currentMap = genLevel(levelIndex);
+    parseLevel(currentMap);
     state='play';
     updHud();
   }
@@ -365,10 +395,10 @@
   function loseLife(){
     lives--;
     spawnParticles(player.x+player.w/2, player.y+player.h/2, curSkin().body, 18);
+    renderHearts(lives);          // break the heart just lost
     if (lives<=0){ deadGame(); return; }
-    // respawn at level start
-    var saveLvl = levelIndex;
-    parseLevel(saveLvl);
+    // respawn at start of the SAME level layout
+    parseLevel(currentMap);
     state='play';
     updHud();
   }
@@ -408,10 +438,23 @@
     document.getElementById('ov-hint').innerHTML = 'СОБИРАЙ МОНЕТЫ • ДОБЕРИСЬ ДО ФЛАГА<br>◄ ► ХОДЬБА • ▲ ПРЫЖОК (ДВОЙНОЙ!)';
   }
 
+  function renderHearts(breakIdx){
+    var el = document.getElementById('hearts');
+    if (!el) return;
+    el.innerHTML = '';
+    for (var i=0;i<MAXLIVES;i++){
+      var s = document.createElement('span');
+      if (i===breakIdx) s.className = 'heart breaking';
+      else s.className = 'heart' + (i>=lives ? ' lost' : '');
+      s.textContent = '♥'; // ♥
+      el.appendChild(s);
+    }
+  }
+
   function updHud(){
     document.getElementById('lvl-val').textContent = (levelIndex+1);
     document.getElementById('gem-val').textContent = sessionCoins;
-    document.getElementById('life-val').textContent = lives;
+    renderHearts(-1);
     document.getElementById('coins-val').textContent = coins;
     document.getElementById('ov-coins').textContent = coins;
   }
@@ -864,7 +907,8 @@
   fitCanvas();
   updHud();
   // draw a static menu frame
-  parseLevel(0);
+  currentMap = genLevel(0);
+  parseLevel(currentMap);
   draw();
 })();
 </script>

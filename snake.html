@@ -6,71 +6,75 @@
   <title>Змейка</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
-      background: #0a1a0a;
+      background: #e7d9bf;
       height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
-      font-family: 'Press Start 2P', monospace;
-      color: #33ff33;
+      font-family: 'Nunito', system-ui, sans-serif;
+      color: #6b4f3a;
       overflow: hidden;
       touch-action: none;
       user-select: none;
+      -webkit-user-select: none;
     }
     #header {
       width: 100%;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 8px 16px;
-      background: #061006;
-      border-bottom: 2px solid #1a3a1a;
+      padding: 12px 20px 8px;
       flex-shrink: 0;
     }
-    .hcol { text-align: center; }
-    .lbl { font-size: 5px; color: #1a7a1a; margin-bottom: 3px; letter-spacing: 1px; }
-    .val { font-size: 13px; }
+    .hcol { text-align: center; min-width: 56px; }
+    .lbl { font-size: 10px; font-weight: 700; color: #b09a7e; letter-spacing: 2px; margin-bottom: 2px; }
+    .val { font-size: 22px; font-weight: 800; color: #8a5a3c; }
+    #title-mid { text-align: center; font-size: 17px; font-weight: 800; color: #c1654f; letter-spacing: 1px; }
     #coins-bar {
-      width: 100%; padding: 3px 16px;
-      background: #061006; border-bottom: 1px solid #0f2a0f;
-      display: flex; justify-content: flex-end; align-items: center;
+      width: 100%; padding: 0 20px 8px;
+      display: flex; justify-content: center; align-items: center;
       flex-shrink: 0;
     }
-    #coins-bar span { font-size: 6px; color: #888833; }
-    #wrap { padding: 6px 8px 4px; display: flex; justify-content: center; flex-shrink: 0; }
+    #coins-bar .pill {
+      background: #f3ead8; border: 1px solid #ddccae;
+      border-radius: 20px; padding: 5px 16px;
+      font-size: 13px; font-weight: 700; color: #b07a3c;
+      display: flex; align-items: center; gap: 7px;
+    }
+    .coin-dot { width: 13px; height: 13px; border-radius: 50%; background: #e8b94e; border: 2px solid #cf9a2e; flex-shrink: 0; }
+    #wrap { padding: 4px; display: flex; justify-content: center; flex-shrink: 0; }
     canvas {
       display: block;
-      image-rendering: pixelated;
-      border: 2px solid #1a4a1a;
-      box-shadow: 0 0 20px rgba(51,255,51,0.12), inset 0 0 40px rgba(0,10,0,0.6);
+      border-radius: 14px;
+      box-shadow: 0 8px 22px rgba(120,80,40,0.16);
     }
     #controls {
       display: none;
-      grid-template-columns: repeat(3, 80px);
-      grid-template-rows: repeat(2, 76px);
-      gap: 8px;
-      margin: 8px auto 6px;
+      grid-template-columns: repeat(3, 78px);
+      grid-template-rows: repeat(2, 70px);
+      gap: 10px;
+      margin: 14px auto 8px;
       flex-shrink: 0;
     }
     #controls.visible { display: grid; }
     .btn {
-      border-radius: 14px;
-      border: 2px solid #1a4a1a;
-      background: #061006;
-      color: #33ff33;
-      font-size: 28px;
+      border-radius: 18px;
+      border: none;
+      background: #f3ead8;
+      color: #c1654f;
+      font-size: 26px;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
       -webkit-tap-highlight-color: transparent;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
-      transition: background 0.08s, box-shadow 0.08s;
+      box-shadow: 0 4px 0 #d8c4a0;
+      transition: transform 0.06s, box-shadow 0.06s;
     }
-    .btn:active { background: #112a11; box-shadow: 0 0 14px rgba(51,255,51,0.25), inset 0 1px 4px rgba(0,0,0,0.4); }
+    .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #d8c4a0; }
     .btn-up    { grid-column: 2; grid-row: 1; }
     .btn-left  { grid-column: 1; grid-row: 2; }
     .btn-down  { grid-column: 2; grid-row: 2; }
@@ -79,98 +83,102 @@
     /* Overlay */
     #overlay {
       position: fixed; inset: 0;
-      background: rgba(4,12,4,0.97);
+      background: rgba(231,217,191,0.96);
       display: flex; flex-direction: column;
       align-items: center; justify-content: center;
-      gap: 12px; z-index: 10;
+      gap: 14px; z-index: 10; padding: 24px; text-align: center;
     }
-    #ov-title { font-size: 26px; letter-spacing: 4px; text-shadow: 0 0 24px #33ff33, 0 0 60px rgba(51,255,51,0.3); }
-    .sub { font-size: 6px; color: #1a7a1a; letter-spacing: 3px; }
-    #ov-score { font-size: 10px; color: #ffff44; display: none; }
-    #ov-best  { font-size: 7px; color: #33ff33; margin-top: 2px; }
-    #ov-coins-row { font-size: 6px; color: #888833; }
-    #ov-hint  { font-size: 5px; color: #1a5a1a; letter-spacing: 1px; text-align: center; line-height: 1.8; margin-top: 4px; }
+    #ov-title { font-size: 40px; font-weight: 800; color: #c1654f; letter-spacing: 1px; }
+    .sub { font-size: 12px; font-weight: 600; color: #b09a7e; letter-spacing: 3px; }
+    #ov-score { font-size: 18px; font-weight: 800; color: #8a5a3c; display: none; }
+    #ov-best  { font-size: 13px; font-weight: 600; color: #a98c6c; }
+    #ov-coins-row {
+      font-size: 14px; font-weight: 700; color: #b07a3c;
+      display: flex; align-items: center; gap: 7px;
+    }
+    #ov-hint { font-size: 11px; font-weight: 600; color: #b3a085; line-height: 1.9; margin-top: 2px; }
     .ov-btn {
-      padding: 12px 28px;
-      background: #0f2a0f;
-      border: 2px solid #33ff33;
-      color: #33ff33;
-      font-family: 'Press Start 2P', monospace;
-      font-size: 8px;
+      padding: 15px 44px;
+      background: #c1654f;
+      border: none;
+      color: #fff;
+      font-family: 'Nunito', sans-serif;
+      font-size: 16px;
+      font-weight: 800;
       cursor: pointer;
-      border-radius: 4px;
+      border-radius: 16px;
       letter-spacing: 1px;
-      margin-top: 4px;
+      box-shadow: 0 5px 0 #9c4a36;
+      transition: transform 0.06s, box-shadow 0.06s;
     }
-    .ov-btn:active { background: #1a4a1a; }
+    .ov-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #9c4a36; }
     #shop-ov-btn {
-      padding: 8px 20px;
+      padding: 11px 26px;
       background: transparent;
-      border: 1px solid #1a5a1a;
-      color: #1a8a1a;
-      font-family: 'Press Start 2P', monospace;
-      font-size: 6px;
-      cursor: pointer;
-      border-radius: 4px;
+      border: 2px solid #d8c4a0;
+      color: #a07a4c;
+      font-family: 'Nunito', sans-serif;
+      font-size: 13px; font-weight: 700;
+      cursor: pointer; border-radius: 14px;
     }
-    #shop-ov-btn:active { background: #0a2a0a; }
+    #shop-ov-btn:active { background: #f0e5d2; }
 
     /* Shop */
     #shop {
       position: fixed; inset: 0;
-      background: rgba(4,12,4,0.99);
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      z-index: 20;
-      overflow-y: auto;
-      padding: 16px 12px 20px;
-      gap: 10px;
+      background: #ece0c8;
+      display: none; flex-direction: column;
+      align-items: center; z-index: 20;
+      overflow-y: auto; padding: 22px 16px 26px; gap: 12px;
     }
     #shop.open { display: flex; }
-    #shop h2 { font-size: 14px; letter-spacing: 3px; color: #33ff33; text-shadow: 0 0 12px #33ff33; }
-    .shop-coins-lbl { font-size: 9px; color: #ffe14d; }
-    .shop-section-lbl { font-size: 7px; color: #33aa33; letter-spacing: 1px; width: 100%; max-width: 380px; text-align: left; margin-top: 8px; padding-bottom: 5px; border-bottom: 1px solid #143a14; }
-    .shop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 380px; }
+    #shop h2 { font-size: 24px; font-weight: 800; color: #c1654f; letter-spacing: 1px; }
+    .shop-coins-lbl {
+      font-size: 14px; font-weight: 700; color: #b07a3c;
+      display: flex; align-items: center; gap: 7px;
+    }
+    .shop-section-lbl { font-size: 12px; font-weight: 700; color: #a98c6c; letter-spacing: 2px; width: 100%; max-width: 400px; text-align: left; margin-top: 10px; }
+    .shop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; max-width: 400px; }
     .shop-item {
-      border: 1px solid #1a3a1a;
-      border-radius: 10px;
-      padding: 11px 8px 10px;
+      border: 2px solid #ddccae;
+      border-radius: 16px;
+      padding: 12px 10px;
       text-align: center;
       cursor: pointer;
-      background: #061006;
+      background: #f3ead8;
       transition: transform 0.08s, border-color 0.1s;
     }
     .shop-item:active { transform: scale(0.97); }
-    .shop-item.owned  { border-color: #2a6a2a; }
-    .shop-item.active { border-color: #33ff33; background: #0c2a0c; box-shadow: 0 0 10px rgba(51,255,51,0.15); }
-    .item-preview { width: 100%; height: 46px; border-radius: 5px; margin-bottom: 9px; display: block; }
-    .item-name  { font-size: 8px; color: #5aff5a; margin-bottom: 9px; letter-spacing: 1px; line-height: 1.5; }
+    .shop-item.owned  { border-color: #c9b58e; }
+    .shop-item.active { border-color: #c1654f; background: #f7e9dc; box-shadow: 0 4px 14px rgba(193,101,79,0.18); }
+    .item-preview { width: 100%; height: 50px; border-radius: 10px; margin-bottom: 10px; display: block; }
+    .item-name { font-size: 13px; font-weight: 800; color: #7a5a3c; margin-bottom: 9px; letter-spacing: 0.5px; }
     .item-price {
-      font-size: 8px; color: #ffe14d;
-      display: inline-block; padding: 6px 9px; border-radius: 6px;
-      background: rgba(255,225,77,0.1); border: 1px solid rgba(255,225,77,0.32);
+      font-size: 13px; font-weight: 700; color: #b07a3c;
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 14px; border-radius: 11px;
+      background: #efe0c4; border: 1px solid #ddc89e;
     }
-    .item-price.active-lbl { color: #33ff33; background: rgba(51,255,51,0.1); border-color: rgba(51,255,51,0.3); }
-    .item-price.free-lbl   { color: #5aff5a; background: rgba(90,255,90,0.08); border-color: rgba(90,255,90,0.26); }
+    .item-price .coin-dot { width: 12px; height: 12px; }
+    .item-price.active-lbl { color: #c1654f; background: #f3ddd0; border-color: #e0b8a4; }
+    .item-price.free-lbl   { color: #7a9a5a; background: #e6edd6; border-color: #c4d4a8; }
     #shop-close {
-      padding: 13px 30px; margin-top: 8px;
-      background: #0a1a0a;
-      border: 1px solid #33aa33;
-      color: #33ff33;
-      font-family: 'Press Start 2P', monospace;
-      font-size: 9px;
-      cursor: pointer; border-radius: 6px;
+      padding: 14px 40px; margin-top: 8px;
+      background: #c1654f; border: none; color: #fff;
+      font-family: 'Nunito', sans-serif; font-size: 15px; font-weight: 800;
+      cursor: pointer; border-radius: 16px; letter-spacing: 1px;
+      box-shadow: 0 5px 0 #9c4a36;
     }
+    #shop-close:active { transform: translateY(3px); box-shadow: 0 2px 0 #9c4a36; }
   </style>
 </head>
 <body>
   <div id="header">
-    <div class="hcol"><div class="lbl">SCORE</div><div class="val" id="score">0</div></div>
-    <div style="font-size:7px;color:#1a7a1a;text-align:center;line-height:1.6">■ SNAKE ■<br><span style="font-size:5px;color:#0f4a0f">NOKIA EDITION</span></div>
-    <div class="hcol"><div class="lbl">BEST</div><div class="val" id="best">0</div></div>
+    <div class="hcol"><div class="lbl">СЧЁТ</div><div class="val" id="score">0</div></div>
+    <div id="title-mid">Змейка</div>
+    <div class="hcol"><div class="lbl">РЕКОРД</div><div class="val" id="best">0</div></div>
   </div>
-  <div id="coins-bar"><span>🪙 <span id="coins-hdr">0</span> монет</span></div>
+  <div id="coins-bar"><div class="pill"><span class="coin-dot"></span><span id="coins-hdr">0</span></div></div>
   <div id="wrap"><canvas id="c"></canvas></div>
   <div id="controls">
     <button class="btn btn-up"    id="btn-up">▲</button>
@@ -180,41 +188,41 @@
   </div>
 
   <div id="overlay">
-    <div id="ov-title">SNAKE</div>
-    <div class="sub">▶ NOKIA EDITION ◀</div>
+    <div id="ov-title">Змейка</div>
+    <div class="sub">СОБИРАЙ ЯБЛОКИ</div>
     <div id="ov-score"></div>
-    <div id="ov-best">РЕКОРД: <span id="ov-best-val">0</span></div>
-    <div id="ov-coins-row">🪙 МОНЕТЫ: <span id="ov-coins-val">0</span></div>
-    <div id="ov-hint">СВАЙП ПО ПОЛЮ ИЛИ КНОПКИ<br>+2 МОНЕТЫ ЗА ЕДУ</div>
-    <button class="ov-btn" id="start-btn">[ СТАРТ ]</button>
-    <button id="shop-ov-btn">🛒 МАГАЗИН</button>
+    <div id="ov-best">Рекорд: <span id="ov-best-val">0</span></div>
+    <div id="ov-coins-row"><span class="coin-dot"></span><span id="ov-coins-val">0</span> монет</div>
+    <div id="ov-hint">СВАЙП ПО ПОЛЮ ИЛИ КНОПКИ · +2 МОНЕТЫ ЗА ЯБЛОКО</div>
+    <button class="ov-btn" id="start-btn">Играть</button>
+    <button id="shop-ov-btn">🛍 Магазин</button>
   </div>
 
   <div id="shop">
-    <h2>МАГАЗИН</h2>
-    <div class="shop-coins-lbl">🪙 МОНЕТЫ: <span id="shop-coins-val">0</span></div>
-    <div class="shop-section-lbl">— СКИН ЗМЕЙКИ —</div>
+    <h2>Магазин</h2>
+    <div class="shop-coins-lbl"><span class="coin-dot"></span><span id="shop-coins-val">0</span> монет</div>
+    <div class="shop-section-lbl">СКИН ЗМЕЙКИ</div>
     <div class="shop-grid" id="skin-grid"></div>
-    <div class="shop-section-lbl">— ФОН ПОЛЯ —</div>
+    <div class="shop-section-lbl">ФОН ПОЛЯ</div>
     <div class="shop-grid" id="bg-grid"></div>
-    <button id="shop-close">✕ ЗАКРЫТЬ</button>
+    <button id="shop-close">Назад</button>
   </div>
 
 <script>
   if (window.Telegram?.WebApp) { Telegram.WebApp.ready(); Telegram.WebApp.expand(); }
 
-  // ── Shop catalogue ─────────────────────────────────────────────
+  // ── Shop catalogue (warm minimalist palette; ids kept for save compatibility) ──
   const SKINS = [
-    { id:'green', name:'СТАНДАРТ', price:0,   head:'#66ff66', b1:'#33cc33', b2:'#28a028', glow:'#33ff33' },
-    { id:'cyan',  name:'КИБЕР',   price:50,  head:'#00f5ff', b1:'#00b8cc', b2:'#007a99', glow:'#00e5ee' },
-    { id:'fire',  name:'ОГОНЬ',   price:100, head:'#ff7744', b1:'#cc3322', b2:'#991100', glow:'#ff4422' },
-    { id:'gold',  name:'ЗОЛОТО',  price:200, head:'#ffe066', b1:'#ccaa00', b2:'#997700', glow:'#ffcc00' },
+    { id:'green', name:'Терракот', price:0,   head:'#c8765a', b1:'#b35a3f', b2:'#9c4a32' },
+    { id:'cyan',  name:'Олива',    price:50,  head:'#9aa45f', b1:'#7e8a4a', b2:'#65713a' },
+    { id:'fire',  name:'Шафран',   price:100, head:'#e6b34a', b1:'#cf982e', b2:'#b07e1c' },
+    { id:'gold',  name:'Слива',    price:200, head:'#a06f80', b1:'#855569', b2:'#6b4253' },
   ];
   const BGS = [
-    { id:'dark',   name:'НОЧЬ',    price:0,  bg:'#0a1a0a', dot:'#0e260e' },
-    { id:'forest', name:'ЛЕС',     price:30, bg:'#071507', dot:'#0b200b' },
-    { id:'mid',    name:'КОСМОС',  price:50, bg:'#07071a', dot:'#0d0d30' },
-    { id:'neon',   name:'НЕОН',    price:80, bg:'#050510', dot:'#0a0a22' },
+    { id:'dark',   name:'Крем',    price:0,  bg:'#efe4cf', dot:'#e1d2b4' },
+    { id:'forest', name:'Шалфей',  price:30, bg:'#d9e0cf', dot:'#c6d0b4' },
+    { id:'mid',    name:'Песок',   price:50, bg:'#ecd9b6', dot:'#ddc596' },
+    { id:'neon',   name:'Пудра',   price:80, bg:'#ecd3ca', dot:'#dcbcb0' },
   ];
 
   // ── Persistent data ────────────────────────────────────────────
@@ -240,7 +248,7 @@
 
   // ── Canvas ─────────────────────────────────────────────────────
   const GRID = 20;
-  const avail = Math.min(window.innerWidth - 20, window.innerHeight - 270);
+  const avail = Math.min(window.innerWidth - 20, window.innerHeight - 280);
   const CELL  = Math.floor(avail / GRID);
   const SZ    = GRID * CELL;
   const DPR   = window.devicePixelRatio || 1;
@@ -257,7 +265,6 @@
   let waveT = 0;
   let rafId  = null;
 
-  // Init DOM
   document.getElementById('best').textContent       = best;
   document.getElementById('ov-best-val').textContent= best;
   syncCoinsUI();
@@ -265,6 +272,17 @@
   // ── Helpers ────────────────────────────────────────────────────
   function skin() { return SKINS.find(s=>s.id===activeSkin)||SKINS[0]; }
   function bg()   { return BGS.find(b=>b.id===activeBg)||BGS[0]; }
+
+  function roundRect(x,y,w,h,r){
+    if (w<2*r) r=w/2; if (h<2*r) r=h/2;
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);
+    ctx.arcTo(x+w,y,x+w,y+h,r);
+    ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r);
+    ctx.arcTo(x,y,x+w,y,r);
+    ctx.closePath();
+  }
 
   function spawnFood() {
     let f;
@@ -274,67 +292,62 @@
   }
 
   // ── Drawing ────────────────────────────────────────────────────
-  function drawEyes(p) {
-    const o = Math.max(2, Math.floor(CELL*0.18));
-    const s = Math.max(2, Math.floor(CELL*0.18));
-    // pupils
-    ctx.fillStyle = '#001400';
-    if      (dir.x===1)  { ctx.fillRect(p.x*CELL+CELL-o-s,p.y*CELL+o,s,s); ctx.fillRect(p.x*CELL+CELL-o-s,p.y*CELL+CELL-o-s,s,s); }
-    else if (dir.x===-1) { ctx.fillRect(p.x*CELL+o,p.y*CELL+o,s,s);        ctx.fillRect(p.x*CELL+o,p.y*CELL+CELL-o-s,s,s); }
-    else if (dir.y===-1) { ctx.fillRect(p.x*CELL+o,p.y*CELL+o,s,s);        ctx.fillRect(p.x*CELL+CELL-o-s,p.y*CELL+o,s,s); }
-    else                 { ctx.fillRect(p.x*CELL+o,p.y*CELL+CELL-o-s,s,s); ctx.fillRect(p.x*CELL+CELL-o-s,p.y*CELL+CELL-o-s,s,s); }
-    // glint
-    ctx.fillStyle = 'rgba(255,255,255,0.7)';
-    if      (dir.x===1)  { ctx.fillRect(p.x*CELL+CELL-o-s+1,p.y*CELL+o,1,1);        ctx.fillRect(p.x*CELL+CELL-o-s+1,p.y*CELL+CELL-o-s,1,1); }
-    else if (dir.x===-1) { ctx.fillRect(p.x*CELL+o+1,p.y*CELL+o,1,1);               ctx.fillRect(p.x*CELL+o+1,p.y*CELL+CELL-o-s,1,1); }
-    else if (dir.y===-1) { ctx.fillRect(p.x*CELL+o+1,p.y*CELL+o,1,1);               ctx.fillRect(p.x*CELL+CELL-o-s+1,p.y*CELL+o,1,1); }
-    else                 { ctx.fillRect(p.x*CELL+o+1,p.y*CELL+CELL-o-s,1,1);        ctx.fillRect(p.x*CELL+CELL-o-s+1,p.y*CELL+CELL-o-s,1,1); }
+  function drawEyes(p, wx, wy) {
+    const o = Math.max(2, Math.floor(CELL*0.2));
+    const s = Math.max(2, Math.floor(CELL*0.16));
+    const bx = p.x*CELL+wx, by = p.y*CELL+wy;
+    ctx.fillStyle = '#3a2418';
+    if      (dir.x===1)  { ctx.fillRect(bx+CELL-o-s,by+o,s,s); ctx.fillRect(bx+CELL-o-s,by+CELL-o-s,s,s); }
+    else if (dir.x===-1) { ctx.fillRect(bx+o,by+o,s,s);        ctx.fillRect(bx+o,by+CELL-o-s,s,s); }
+    else if (dir.y===-1) { ctx.fillRect(bx+o,by+o,s,s);        ctx.fillRect(bx+CELL-o-s,by+o,s,s); }
+    else                 { ctx.fillRect(bx+o,by+CELL-o-s,s,s); ctx.fillRect(bx+CELL-o-s,by+CELL-o-s,s,s); }
   }
 
   function draw(ts) {
     waveT = (ts || 0) * 0.004;
     const sk = skin(), bk = bg();
 
-    // Background
+    // Board background
     ctx.fillStyle = bk.bg; ctx.fillRect(0,0,SZ,SZ);
     ctx.fillStyle = bk.dot;
-    for (let r=0;r<GRID;r++) for (let c=0;c<GRID;c++)
-      ctx.fillRect(c*CELL+Math.floor(CELL/2), r*CELL+Math.floor(CELL/2), 1, 1);
+    const dotR = Math.max(1, Math.floor(CELL*0.07));
+    for (let r=0;r<GRID;r++) for (let c=0;c<GRID;c++){
+      ctx.beginPath();
+      ctx.arc(c*CELL+CELL/2, r*CELL+CELL/2, dotR, 0, Math.PI*2);
+      ctx.fill();
+    }
 
     if (!snake) return;
 
-    // Food — pulsing
-    const pulse = 0.87 + 0.13*Math.sin(waveT*6);
-    const fp = 1 + (1-pulse)*2;
-    ctx.shadowColor='#ff3333'; ctx.shadowBlur=10;
-    ctx.fillStyle='#ff3333';
-    ctx.fillRect(food.x*CELL+fp, food.y*CELL+fp, CELL-fp*2, CELL-fp*2);
-    ctx.shadowBlur=0;
-    ctx.fillStyle='rgba(255,255,255,0.3)';
-    ctx.fillRect(food.x*CELL+fp+1, food.y*CELL+fp+1, 3, 2);
+    // Food — apple (warm red) with a little leaf
+    const pulse = 0.9 + 0.1*Math.sin(waveT*5);
+    const fr = (CELL*0.34)*pulse;
+    const fcx = food.x*CELL+CELL/2, fcy = food.y*CELL+CELL/2;
+    ctx.fillStyle = '#d1495b';
+    ctx.beginPath(); ctx.arc(fcx, fcy+CELL*0.03, fr, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.beginPath(); ctx.arc(fcx-fr*0.3, fcy-fr*0.3, fr*0.32, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#7a9a4a'; ctx.lineWidth = Math.max(1.5, CELL*0.07); ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(fcx, fcy-fr*0.7); ctx.lineTo(fcx+fr*0.4, fcy-fr*1.15); ctx.stroke();
 
-    // Snake — wave per segment
+    // Snake — soft rounded segments with gentle wave
+    const rad = Math.max(4, CELL*0.32);
     for (let i=snake.length-1; i>=0; i--) {
       const p  = snake[i];
       const isHead = i===0;
-      // perpendicular wave: if moving horizontally, wave vertically and vice versa
-      const amp   = isHead ? 0 : Math.min(1.5, snake.length * 0.04);
-      const phase = waveT * 3 - i * 0.4;
-      const wave  = Math.sin(phase) * amp;
-
+      const amp   = isHead ? 0 : Math.min(1.4, snake.length * 0.035);
+      const wave  = Math.sin(waveT*3 - i*0.4) * amp;
       let wx=0, wy=0;
-      if (dir.x!==0) wy=wave; else wx=wave;
+      if (dir && dir.x!==0) wy=wave; else wx=wave;
 
-      ctx.shadowColor = sk.glow;
-      ctx.shadowBlur  = isHead ? 14 : 6;
-      ctx.fillStyle   = isHead ? sk.head : (i%2===0 ? sk.b1 : sk.b2);
-      ctx.fillRect(
-        Math.round(p.x*CELL + 1 + wx),
-        Math.round(p.y*CELL + 1 + wy),
-        CELL-2, CELL-2
-      );
-      ctx.shadowBlur=0;
-      if (isHead) drawEyes(p);
+      ctx.fillStyle = isHead ? sk.head : (i%2===0 ? sk.b1 : sk.b2);
+      roundRect(p.x*CELL+1+wx, p.y*CELL+1+wy, CELL-2, CELL-2, rad);
+      ctx.fill();
+      // soft top highlight
+      ctx.fillStyle = 'rgba(255,255,255,0.16)';
+      roundRect(p.x*CELL+1+wx, p.y*CELL+1+wy, CELL-2, (CELL-2)*0.42, rad);
+      ctx.fill();
+      if (isHead) drawEyes(p, wx, wy);
     }
   }
 
@@ -381,8 +394,8 @@
     food   = spawnFood();
     document.getElementById('score').textContent='0';
     document.getElementById('ov-score').style.display='none';
-    document.getElementById('ov-title').textContent='SNAKE';
-    document.getElementById('start-btn').textContent='[ СТАРТ ]';
+    document.getElementById('ov-title').textContent='Змейка';
+    document.getElementById('start-btn').textContent='Играть';
     document.getElementById('overlay').style.display='none';
     document.getElementById('controls').classList.add('visible');
     timerId = setInterval(step, speed);
@@ -396,11 +409,10 @@
     if (window.Telegram?.WebApp?.HapticFeedback) Telegram.WebApp.HapticFeedback.notificationOccurred('error');
     document.getElementById('controls').classList.remove('visible');
     const sc = document.getElementById('ov-score');
-    sc.textContent='СЧЁТ: '+score; sc.style.display='block';
-    document.getElementById('ov-title').textContent='GAME OVER';
-    document.getElementById('start-btn').textContent='[ СНОВА ]';
+    sc.textContent='Счёт: '+score; sc.style.display='block';
+    document.getElementById('ov-title').textContent='Конец';
+    document.getElementById('start-btn').textContent='Заново';
     syncCoinsUI();
-    // draw final frame
     draw(performance.now());
     document.getElementById('overlay').style.display='flex';
   }
@@ -440,6 +452,8 @@
   });
 
   // ── Shop ──────────────────────────────────────────────────────
+  function coinDotSVG(){ return '<span class="coin-dot"></span>'; }
+
   function buildShop() {
     syncCoinsUI();
 
@@ -453,21 +467,21 @@
         div.className='shop-item'+(active?' active':owned?' owned':'');
 
         const cv=document.createElement('canvas');
-        cv.className='item-preview'; cv.width=120; cv.height=34;
+        cv.className='item-preview'; cv.width=160; cv.height=64;
         previewFn(cv.getContext('2d'), item);
         div.appendChild(cv);
 
         const nm=document.createElement('div'); nm.className='item-name'; nm.textContent=item.name; div.appendChild(nm);
         const pr=document.createElement('div');
         pr.className='item-price'+(active?' active-lbl':owned?' active-lbl':item.price===0?' free-lbl':'');
-        pr.textContent=active?'✓ НАДЕТ':owned?'✓ ЕСТЬ':'🪙 '+item.price;
+        pr.innerHTML = active?'✓ Надет' : owned?'✓ Есть' : (item.price===0?'Бесплатно':(coinDotSVG()+item.price));
         div.appendChild(pr);
 
         div.addEventListener('click',()=>{
           if (active) return;
           if (owned)  { onEquip(item.id); buildShop(); return; }
           if (coins>=item.price) { onBuy(item.id); buildShop(); }
-          else { pr.textContent='НЕ ХВАТАЕТ!'; setTimeout(()=>buildShop(),800); }
+          else { pr.textContent='Не хватает!'; setTimeout(()=>buildShop(),800); }
         });
         grid.appendChild(div);
       });
@@ -477,11 +491,18 @@
       id=>{ coins-=SKINS.find(s=>s.id===id).price; ownedSkins.push(id); activeSkin=id; save(); },
       id=>{ activeSkin=id; save(); },
       (cx,s)=>{
-        cx.fillStyle='#0a1a0a'; cx.fillRect(0,0,120,34);
-        const colors=[s.head,s.b1,s.b2,s.b1,s.b2];
-        colors.forEach((c,i)=>{
-          cx.fillStyle=c; cx.shadowColor=s.glow; cx.shadowBlur=4;
-          cx.fillRect(95-i*19+2, 9, 15, 15); cx.shadowBlur=0;
+        // preview on the currently active board colour
+        const bk=bg();
+        cx.fillStyle=bk.bg; cx.fillRect(0,0,160,64);
+        const segs=[s.b2,s.b1,s.b2,s.b1,s.head];
+        segs.forEach((c,i)=>{
+          cx.fillStyle=c;
+          const x=20+i*26, y=22;
+          const r=8;
+          cx.beginPath();
+          cx.moveTo(x+r,y); cx.arcTo(x+22,y,x+22,y+22,r); cx.arcTo(x+22,y+22,x,y+22,r);
+          cx.arcTo(x,y+22,x,y,r); cx.arcTo(x,y,x+22,y,r); cx.closePath(); cx.fill();
+          if(i===4){ cx.fillStyle='#3a2418'; cx.fillRect(x+13,y+5,4,4); cx.fillRect(x+13,y+13,4,4); }
         });
       }
     );
@@ -490,9 +511,11 @@
       id=>{ coins-=BGS.find(b=>b.id===id).price; ownedBgs.push(id); activeBg=id; save(); },
       id=>{ activeBg=id; save(); },
       (cx,b)=>{
-        cx.fillStyle=b.bg; cx.fillRect(0,0,120,34);
+        cx.fillStyle=b.bg; cx.fillRect(0,0,160,64);
         cx.fillStyle=b.dot;
-        for(let r=0;r<5;r++) for(let c=0;c<12;c++) cx.fillRect(c*10+5,r*7+3,1,1);
+        for(let r=0;r<5;r++) for(let c=0;c<13;c++){
+          cx.beginPath(); cx.arc(c*12+8, r*12+8, 1.6, 0, Math.PI*2); cx.fill();
+        }
       }
     );
   }
