@@ -128,33 +128,39 @@
       gap: 10px;
     }
     #shop.open { display: flex; }
-    #shop h2 { font-size: 11px; letter-spacing: 3px; color: #33ff33; text-shadow: 0 0 12px #33ff33; }
-    .shop-coins-lbl { font-size: 7px; color: #ccbb22; }
-    .shop-section-lbl { font-size: 5px; color: #1a6a1a; letter-spacing: 2px; width: 100%; text-align: left; margin-top: 4px; padding-bottom: 4px; border-bottom: 1px solid #0f2a0f; }
-    .shop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+    #shop h2 { font-size: 14px; letter-spacing: 3px; color: #33ff33; text-shadow: 0 0 12px #33ff33; }
+    .shop-coins-lbl { font-size: 9px; color: #ffe14d; }
+    .shop-section-lbl { font-size: 7px; color: #33aa33; letter-spacing: 1px; width: 100%; max-width: 380px; text-align: left; margin-top: 8px; padding-bottom: 5px; border-bottom: 1px solid #143a14; }
+    .shop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 380px; }
     .shop-item {
       border: 1px solid #1a3a1a;
       border-radius: 10px;
-      padding: 10px 8px 8px;
+      padding: 11px 8px 10px;
       text-align: center;
       cursor: pointer;
       background: #061006;
+      transition: transform 0.08s, border-color 0.1s;
     }
+    .shop-item:active { transform: scale(0.97); }
     .shop-item.owned  { border-color: #2a6a2a; }
     .shop-item.active { border-color: #33ff33; background: #0c2a0c; box-shadow: 0 0 10px rgba(51,255,51,0.15); }
-    .item-preview { width: 100%; height: 34px; border-radius: 5px; margin-bottom: 6px; display: block; }
-    .item-name  { font-size: 5px; color: #33cc33; margin-bottom: 5px; letter-spacing: 1px; }
-    .item-price { font-size: 5px; color: #ccbb22; }
-    .item-price.active-lbl { color: #33ff33; }
-    .item-price.free-lbl   { color: #1a9a1a; }
+    .item-preview { width: 100%; height: 46px; border-radius: 5px; margin-bottom: 9px; display: block; }
+    .item-name  { font-size: 8px; color: #5aff5a; margin-bottom: 9px; letter-spacing: 1px; line-height: 1.5; }
+    .item-price {
+      font-size: 8px; color: #ffe14d;
+      display: inline-block; padding: 6px 9px; border-radius: 6px;
+      background: rgba(255,225,77,0.1); border: 1px solid rgba(255,225,77,0.32);
+    }
+    .item-price.active-lbl { color: #33ff33; background: rgba(51,255,51,0.1); border-color: rgba(51,255,51,0.3); }
+    .item-price.free-lbl   { color: #5aff5a; background: rgba(90,255,90,0.08); border-color: rgba(90,255,90,0.26); }
     #shop-close {
-      padding: 10px 28px; margin-top: 4px;
+      padding: 13px 30px; margin-top: 8px;
       background: #0a1a0a;
-      border: 1px solid #2a5a2a;
-      color: #1a8a1a;
+      border: 1px solid #33aa33;
+      color: #33ff33;
       font-family: 'Press Start 2P', monospace;
-      font-size: 6px;
-      cursor: pointer; border-radius: 4px;
+      font-size: 9px;
+      cursor: pointer; border-radius: 6px;
     }
   </style>
 </head>

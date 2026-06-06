@@ -107,6 +107,27 @@
   const GRAVITY=0.38, FLAP_V=-7, BIRD_R=18, PIPE_W=56, PIPE_GAP=138, PIPE_SPD=2.2, GROUND_H=64;
 
   let bird, pipes, clouds, score, state, lastTime, lastPipe, shopOpen=false;
+  let shopBtnRect={x:0,y:0,w:0,h:0};
+
+  function roundRect(x,y,w,h,r){
+    if(w<2*r) r=w/2; if(h<2*r) r=h/2;
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);
+    ctx.arcTo(x+w,y,x+w,y+h,r);
+    ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r);
+    ctx.arcTo(x,y,x+w,y,r);
+    ctx.closePath();
+  }
+  function drawChip(text, cx, cy, bg, color){
+    ctx.font=`bold ${Math.floor(W*.038)}px Arial`;
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    const tw=ctx.measureText(text).width, w=tw+24, h=30;
+    roundRect(cx-w/2, cy-h/2, w, h, 10);
+    ctx.fillStyle=bg; ctx.fill();
+    ctx.fillStyle=color; ctx.fillText(text,cx,cy);
+    ctx.textBaseline='alphabetic';
+  }
 
   function initGame() {
     bird={x:W*0.28,y:H*0.45,vy:0,angle:0};
@@ -129,8 +150,8 @@
     if (shopOpen) return;
     // tap on shop button area
     if (state==='start'||state==='dead') {
-      const bx=W/2, by=H*.76, bw=100, bh=28;
-      if(e.clientX>=bx-bw/2&&e.clientX<=bx+bw/2&&e.clientY>=by-bh/2&&e.clientY<=by+bh/2) {
+      const r=shopBtnRect;
+      if(e.clientX>=r.x&&e.clientX<=r.x+r.w&&e.clientY>=r.y&&e.clientY<=r.y+r.h) {
         openShop(); return;
       }
     }
@@ -244,25 +265,50 @@
   }
 
   function drawShopBtn() {
-    // shop button on overlay screens
-    ctx.font=`${Math.floor(W*.035)}px Arial`; ctx.textAlign='center';
-    ctx.fillStyle='rgba(255,255,255,0.35)';
-    ctx.fillRect(W/2-50, H*.76-14, 100, 24);
-    ctx.fillStyle='rgba(255,255,255,0.7)';
-    ctx.fillText('🛒 МАГАЗИН', W/2, H*.76+4);
+    const bw=Math.min(W*0.62,240), bh=46, bx=W/2-bw/2, by=H*0.81;
+    shopBtnRect={x:bx,y:by,w:bw,h:bh};
+    roundRect(bx,by,bw,bh,13);
+    ctx.fillStyle='rgba(255,255,255,0.14)'; ctx.fill();
+    ctx.lineWidth=2; ctx.strokeStyle='rgba(255,255,255,0.42)'; ctx.stroke();
+    ctx.fillStyle='#fff'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.font=`bold ${Math.floor(W*.045)}px Arial`;
+    ctx.fillText('🛒 МАГАЗИН', W/2, by+bh/2);
+    ctx.textBaseline='alphabetic';
   }
 
   function drawUI() {
     if(state==='start'){
-      ctx.fillStyle='rgba(0,0,0,0.3)'; ctx.fillRect(0,0,W,H);
-      ctx.fillStyle='#fff'; ctx.textAlign='center';
-      ctx.font=`bold ${Math.floor(W*.13)}px Arial`; ctx.fillText('ФЛАППИ',W/2,H*.32);
-      ctx.font=`bold ${Math.floor(W*.08)}px Arial`;  ctx.fillText('БЁРД',W/2,H*.41);
-      ctx.font=`${Math.floor(W*.042)}px Arial`; ctx.fillStyle='rgba(255,255,255,.8)';
-      ctx.fillText('Нажми чтобы начать',W/2,H*.56);
-      ctx.font=`${Math.floor(W*.034)}px Arial`; ctx.fillStyle='rgba(255,255,255,.5)';
-      ctx.fillText('Рекорд: '+best,W/2,H*.63);
-      ctx.fillText('🪙 '+coins+' монет',W/2,H*.69);
+      const t=Date.now();
+      ctx.fillStyle='rgba(0,0,0,0.42)'; ctx.fillRect(0,0,W,H);
+      // panel
+      const pw=Math.min(W*0.84,340), ph=Math.min(H*0.44,360);
+      const px=(W-pw)/2, py=H*0.13;
+      roundRect(px,py,pw,ph,24);
+      const pg=ctx.createLinearGradient(0,py,0,py+ph);
+      pg.addColorStop(0,'rgba(36,94,134,0.94)');
+      pg.addColorStop(1,'rgba(18,52,84,0.96)');
+      ctx.fillStyle=pg; ctx.fill();
+      ctx.lineWidth=2; ctx.strokeStyle='rgba(255,255,255,0.22)'; ctx.stroke();
+      // title
+      ctx.textAlign='center';
+      ctx.shadowColor='rgba(0,0,0,0.5)'; ctx.shadowBlur=10;
+      ctx.fillStyle='#ffd700'; ctx.font=`900 ${Math.floor(W*.125)}px Arial`;
+      ctx.fillText('ФЛАППИ',W/2,py+ph*0.26);
+      ctx.fillStyle='#fff'; ctx.font=`900 ${Math.floor(W*.082)}px Arial`;
+      ctx.fillText('БЁРД',W/2,py+ph*0.40);
+      ctx.shadowBlur=0;
+      // animated bird
+      drawBird(W/2, py+ph*0.64+Math.sin(t*.004)*5, Math.sin(t*.004)*0.14);
+      // pulsing prompt
+      const pulse=0.55+0.45*Math.sin(t*.006);
+      ctx.globalAlpha=pulse;
+      ctx.fillStyle='#fff'; ctx.font=`bold ${Math.floor(W*.046)}px Arial`;
+      ctx.fillText('👆 НАЖМИ ЧТОБЫ НАЧАТЬ',W/2,py+ph*0.93);
+      ctx.globalAlpha=1;
+      // stat chips
+      const chipY=py+ph+H*0.05;
+      drawChip('🏆 '+best, W*0.34, chipY, 'rgba(255,255,255,0.14)', '#fff');
+      drawChip('🪙 '+coins, W*0.66, chipY, 'rgba(255,215,0,0.16)', '#ffd700');
       drawShopBtn();
     }
     if(state==='dead'){
@@ -280,32 +326,49 @@
     }
   }
 
+  // one fixed physics tick (60Hz) — keeps speed identical on 60/120/144Hz screens
+  function step() {
+    clouds.forEach(cl=>{cl.x-=.3; if(cl.x<-70) cl.x=W+70;});
+    pipes.forEach(p=>{
+      p.x-=PIPE_SPD;
+      if(!p.passed&&p.x+PIPE_W<bird.x){
+        p.passed=true; score++;
+        coins+=3;
+        save();
+        if(score>best){ best=score; localStorage.setItem('flappy_best',best); }
+        if(window.Telegram?.WebApp?.HapticFeedback) Telegram.WebApp.HapticFeedback.impactOccurred('medium');
+      }
+    });
+    pipes=pipes.filter(p=>p.x>-PIPE_W-20);
+    bird.vy+=GRAVITY; bird.y+=bird.vy;
+    bird.angle=Math.max(-.5,Math.min(1.3,bird.vy*.06));
+    if(collides()){
+      state='dead';
+      if(window.Telegram?.WebApp?.HapticFeedback) Telegram.WebApp.HapticFeedback.notificationOccurred('error');
+    }
+  }
+
+  let accF=0, lastF=0;
+  const FSTEP=1000/60;
   function loop(ts=0) {
     lastTime=ts;
+    if(!lastF) lastF=ts;
+    let dt=ts-lastF; lastF=ts;
+    if(dt>200) dt=200; // clamp after tab switch
     drawSky(); drawClouds();
     if(state==='playing'){
-      clouds.forEach(cl=>{cl.x-=.3; if(cl.x<-70) cl.x=W+70;});
       if(ts-lastPipe>1750){
         pipes.push({x:W,topH:pipeY(),passed:false});
         lastPipe=ts;
       }
-      pipes.forEach(p=>{
-        p.x-=PIPE_SPD;
-        if(!p.passed&&p.x+PIPE_W<bird.x){
-          p.passed=true; score++;
-          coins+=3;
-          save();
-          if(score>best){ best=score; localStorage.setItem('flappy_best',best); }
-          if(window.Telegram?.WebApp?.HapticFeedback) Telegram.WebApp.HapticFeedback.impactOccurred('medium');
-        }
-      });
-      pipes=pipes.filter(p=>p.x>-PIPE_W-20);
-      bird.vy+=GRAVITY; bird.y+=bird.vy;
-      bird.angle=Math.max(-.5,Math.min(1.3,bird.vy*.06));
-      if(collides()){
-        state='dead';
-        if(window.Telegram?.WebApp?.HapticFeedback) Telegram.WebApp.HapticFeedback.notificationOccurred('error');
+      accF+=dt;
+      let guard=0;
+      while(accF>=FSTEP && guard<5){
+        step();
+        if(state!=='playing') break;
+        accF-=FSTEP; guard++;
       }
+      if(accF>FSTEP) accF=0; // avoid spiral of death
     } else {
       bird.y=H*.45+Math.sin(ts*.003)*8;
     }

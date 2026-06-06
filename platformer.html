@@ -756,12 +756,25 @@
     ctx.closePath();
   }
 
-  // ---------- main loop ----------
-  var lastT = 0;
+  // ---------- main loop (fixed timestep — same speed on 60/120/144Hz) ----------
+  var lastT = 0, acc = 0;
+  var STEP = 1000/60; // ms per physics tick
   function loop(ts){
+    if (!lastT) lastT = ts;
+    var dt = ts - lastT; lastT = ts;
+    if (dt > 200) dt = 200; // clamp after tab switch / lag spike
     if (state==='play'){
-      physics();
-      if (state==='play'){ updateEnemies(); updateParticles(); updateCamera(); }
+      acc += dt;
+      var guard = 0;
+      while (acc >= STEP && guard < 5){
+        physics();
+        if (state!=='play') break;
+        updateEnemies();
+        updateParticles();
+        updateCamera();
+        acc -= STEP; guard++;
+      }
+      if (acc > STEP) acc = 0; // avoid spiral of death
     } else if (state==='levelclear'){
       updateParticles();
     }
