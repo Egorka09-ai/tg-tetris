@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Неон Раннер</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      background: #07021a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-family: 'Press Start 2P', monospace;
+      color: #c9a6ff;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 16px;
+      background: #0c0428;
+      border-bottom: 2px solid #2a1060;
+      flex-shrink: 0;
+    }
+    .hcol { text-align: center; }
+    .lbl { font-size: 5px; color: #6a3ad0; margin-bottom: 3px; letter-spacing: 1px; }
+    .val { font-size: 13px; color: #00f5ff; text-shadow: 0 0 8px rgba(0,245,255,0.5); }
+    #coins-bar {
+      width: 100%; padding: 3px 16px;
+      background: #0c0428; border-bottom: 1px solid #1c0a48;
+      display: flex; justify-content: flex-end; align-items: center;
+      flex-shrink: 0;
+    }
+    #coins-bar span { font-size: 6px; color: #ffcc44; }
+    #wrap { flex: 1; width: 100%; display: flex; justify-content: center; align-items: center; min-height: 0; }
+    canvas {
+      display: block;
+      border: 2px solid #3a1a80;
+      box-shadow: 0 0 24px rgba(120,40,255,0.25), inset 0 0 60px rgba(0,0,0,0.6);
+      max-width: 100%;
+      max-height: 100%;
+    }
+    /* Controls */
+    #controls {
+      display: none;
+      width: 100%;
+      padding: 10px 14px 16px;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+      background: #0c0428;
+      border-top: 2px solid #2a1060;
+    }
+    #controls.visible { display: flex; }
+    .dpad { display: flex; gap: 10px; }
+    .btn {
+      border-radius: 16px;
+      border: 2px solid #3a1a80;
+      background: #140838;
+      color: #00f5ff;
+      font-size: 30px;
+      width: 74px; height: 70px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      -webkit-tap-highlight-color: transparent;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+      transition: background 0.06s, box-shadow 0.06s, transform 0.06s;
+    }
+    .btn:active { background: #241050; box-shadow: 0 0 16px rgba(0,245,255,0.4); transform: scale(0.95); }
+    .btn-jump { width: 104px; color: #ff4df0; border-color: #80207a; }
+    .btn-jump:active { box-shadow: 0 0 18px rgba(255,77,240,0.5); }
+
+    /* Overlay */
+    #overlay {
+      position: fixed; inset: 0;
+      background: rgba(7,2,26,0.96);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 12px; z-index: 10; padding: 20px; text-align: center;
+    }
+    #ov-title {
+      font-size: 24px; letter-spacing: 3px; color: #00f5ff;
+      text-shadow: 0 0 18px #00f5ff, 0 0 48px rgba(0,245,255,0.4);
+      line-height: 1.5;
+    }
+    .sub { font-size: 6px; color: #6a3ad0; letter-spacing: 3px; line-height: 2; }
+    #ov-score { font-size: 11px; color: #ffcc44; display: none; }
+    #ov-best  { font-size: 7px; color: #00f5ff; margin-top: 2px; }
+    #ov-coins-row { font-size: 6px; color: #ffcc44; }
+    #ov-hint  { font-size: 5px; color: #5a2aa0; letter-spacing: 1px; line-height: 2.2; margin-top: 6px; }
+    .ov-btn {
+      padding: 13px 30px;
+      background: #1a0a48;
+      border: 2px solid #00f5ff;
+      color: #00f5ff;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 9px;
+      cursor: pointer;
+      border-radius: 6px;
+      letter-spacing: 1px;
+      margin-top: 4px;
+      box-shadow: 0 0 14px rgba(0,245,255,0.25);
+    }
+    .ov-btn:active { background: #2a1060; }
+    #shop-ov-btn {
+      padding: 9px 22px;
+      background: transparent;
+      border: 1px solid #80207a;
+      color: #ff4df0;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 6px;
+      cursor: pointer;
+      border-radius: 6px;
+    }
+    #shop-ov-btn:active { background: #1a0a30; }
+
+    /* Shop */
+    #shop {
+      position: fixed; inset: 0;
+      background: rgba(7,2,26,0.98);
+      display: none; flex-direction: column;
+      z-index: 20; padding: 16px;
+    }
+    #shop.open { display: flex; }
+    #shop h2 { font-size: 14px; color: #ff4df0; text-align: center; margin-bottom: 4px; text-shadow: 0 0 14px rgba(255,77,240,0.5); letter-spacing: 2px; }
+    #shop .shop-coins { font-size: 7px; color: #ffcc44; text-align: center; margin-bottom: 12px; }
+    .shop-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 10px; }
+    .shop-item {
+      display: flex; align-items: center; gap: 12px;
+      background: #120634; border: 2px solid #2a1060;
+      border-radius: 10px; padding: 10px;
+    }
+    .shop-item.active { border-color: #00f5ff; box-shadow: 0 0 12px rgba(0,245,255,0.3); }
+    .shop-item canvas { width: 46px; height: 46px; border: none; box-shadow: none; flex-shrink: 0; background: #07021a; border-radius: 6px; }
+    .shop-info { flex: 1; }
+    .shop-name { font-size: 8px; color: #c9a6ff; margin-bottom: 6px; }
+    .shop-price { font-size: 6px; color: #ffcc44; }
+    .shop-act {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 6px; padding: 8px 10px; border-radius: 6px;
+      border: 1px solid #00f5ff; background: #1a0a48; color: #00f5ff;
+      cursor: pointer; min-width: 64px; text-align: center;
+    }
+    .shop-act.buy { border-color: #ffcc44; color: #ffcc44; }
+    .shop-act.locked { border-color: #444; color: #666; }
+    .shop-act:active { background: #2a1060; }
+    #shop-close {
+      margin-top: 8px; padding: 12px;
+      background: #1a0a48; border: 2px solid #80207a; color: #ff4df0;
+      font-family: 'Press Start 2P', monospace; font-size: 9px;
+      border-radius: 6px; cursor: pointer; letter-spacing: 1px;
+    }
+    #shop-close:active { background: #2a1060; }
+    .toast {
+      position: fixed; left: 50%; top: 14%; transform: translateX(-50%);
+      background: #1a0a48; border: 2px solid #ff4df0; color: #ff4df0;
+      font-size: 7px; padding: 10px 16px; border-radius: 8px; z-index: 50;
+      opacity: 0; transition: opacity 0.2s; pointer-events: none; text-align: center;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div id="header">
+    <div class="hcol"><div class="lbl">УРОВЕНЬ</div><div class="val" id="lvl-val">1</div></div>
+    <div class="hcol"><div class="lbl">МОНЕТЫ</div><div class="val" id="gem-val" style="color:#ffcc44;text-shadow:0 0 8px rgba(255,204,68,.5)">0</div></div>
+    <div class="hcol"><div class="lbl">ЖИЗНИ</div><div class="val" id="life-val" style="color:#ff4df0;text-shadow:0 0 8px rgba(255,77,240,.5)">3</div></div>
+  </div>
+  <div id="coins-bar"><span>🪙 <span id="coins-val">0</span> МОНЕТ</span></div>
+
+  <div id="wrap"><canvas id="game"></canvas></div>
+
+  <div id="controls">
+    <div class="dpad">
+      <div class="btn" id="btn-left">◄</div>
+      <div class="btn" id="btn-right">►</div>
+    </div>
+    <div class="btn btn-jump" id="btn-jump">▲ ПРЫЖОК</div>
+  </div>
+
+  <div id="overlay">
+    <div id="ov-title">НЕОН<br>РАННЕР</div>
+    <div class="sub" id="ov-sub">ПЛАТФОРМЕР</div>
+    <div id="ov-score"></div>
+    <div id="ov-best"></div>
+    <div id="ov-coins-row">🪙 <span id="ov-coins">0</span> МОНЕТ</div>
+    <button class="ov-btn" id="start-btn">ИГРАТЬ</button>
+    <button id="shop-ov-btn">🛍 МАГАЗИН СКИНОВ</button>
+    <div id="ov-hint">СОБИРАЙ МОНЕТЫ • ДОБЕРИСЬ ДО ФЛАГА<br>◄ ► ХОДЬБА • ▲ ПРЫЖОК (ДВОЙНОЙ!)<br>КЛАВИАТУРА: СТРЕЛКИ / WASD / ПРОБЕЛ</div>
+  </div>
+
+  <div id="shop">
+    <h2>🛍 СКИНЫ</h2>
+    <div class="shop-coins">🪙 <span id="shop-coins-val">0</span> МОНЕТ</div>
+    <div class="shop-list" id="shop-list"></div>
+    <button id="shop-close">НАЗАД</button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) { try { tg.ready(); tg.expand(); } catch(e){} }
+
+  // ---------- storage ----------
+  function ls(key, def){ try { var v = localStorage.getItem(key); return v===null?def:v; } catch(e){ return def; } }
+  function lsSet(key, val){ try { localStorage.setItem(key, val); } catch(e){} }
+
+  var coins = parseInt(ls('plat_coins','0'),10) || 0;
+  var best  = parseInt(ls('plat_best','0'),10) || 0;
+
+  // ---------- skins ----------
+  var SKINS = [
+    { id:'cyan',  name:'ЦИАН',     price:0,   body:'#00f5ff', glow:'rgba(0,245,255,0.6)', eye:'#07021a' },
+    { id:'pink',  name:'НЕОН-РОЗА', price:60,  body:'#ff4df0', glow:'rgba(255,77,240,0.6)', eye:'#1a001a' },
+    { id:'lime',  name:'КИСЛОТА',   price:100, body:'#aaff00', glow:'rgba(170,255,0,0.6)',  eye:'#0a1a00' },
+    { id:'gold',  name:'ЗОЛОТО',    price:200, body:'#ffcc22', glow:'rgba(255,204,34,0.7)', eye:'#2a1a00' },
+    { id:'fire',  name:'ПЛАЗМА',    price:320, body:'#ff6622', glow:'rgba(255,102,34,0.7)', eye:'#2a0a00' }
+  ];
+  var ownedSkins = JSON.parse(ls('plat_owned','["cyan"]'));
+  var activeSkin = ls('plat_skin','cyan');
+  function curSkin(){ for (var i=0;i<SKINS.length;i++) if (SKINS[i].id===activeSkin) return SKINS[i]; return SKINS[0]; }
+
+  // ---------- canvas ----------
+  var canvas = document.getElementById('game');
+  var ctx = canvas.getContext('2d');
+  var VW = 480, VH = 720;           // virtual resolution (portrait)
+  var DPR = Math.max(1, Math.min(2, window.devicePixelRatio||1));
+  function fitCanvas(){
+    var wrap = document.getElementById('wrap');
+    var availW = wrap.clientWidth - 4;
+    var availH = wrap.clientHeight - 4;
+    var scale = Math.min(availW/VW, availH/VH);
+    canvas.style.width = Math.floor(VW*scale)+'px';
+    canvas.style.height = Math.floor(VH*scale)+'px';
+    canvas.width = Math.floor(VW*DPR);
+    canvas.height = Math.floor(VH*DPR);
+  }
+
+  // ---------- level format ----------
+  // Tiles: '#'=ground, '='=platform, 'C'=coin, 'S'=spike, 'E'=enemy(patrol), 'P'=player start, 'F'=flag
+  var TS = 40; // tile size in world units
+  var LEVELS = [
+    [
+      "                                          ",
+      "                                          ",
+      "                          CCC             ",
+      "                         =====            ",
+      "             C                        F   ",
+      "            ===          C           ###  ",
+      "      C            E    ===          ###  ",
+      "  P  ===   C  ===========   S S      ###  ",
+      "########  ====###########  #####  =======#",
+      "########################  ########=======#",
+      "##########################################"
+    ],
+    [
+      "                                                ",
+      "        CCC                      C  C  C        ",
+      "       =====                    ==========      ",
+      "                  E                          F  ",
+      "            C   =====      C                ### ",
+      "    P      ===        S   ===   E    S S    ### ",
+      "   ===  C        ===============================",
+      "######====#  S S  ##############################",
+      "######    #########  ###########################",
+      "######  E  ########  ###########################",
+      "################################################"
+    ],
+    [
+      "                                                        ",
+      "                  C C C                          CCCCC  ",
+      "                 =======          E             ======= ",
+      "      C                       =======                F  ",
+      "     ===     E       C                          E   ### ",
+      "  P      S S    =========    S S S    ====  C  ===  ### ",
+      " ===  ============      ===========  ====  ====     ### ",
+      "####          S S S                            S S S####",
+      "####  E  ###########  ####  ##########  ###############",
+      "########################################################",
+      "########################################################"
+    ]
+  ];
+
+  // ---------- game state ----------
+  var state = 'menu'; // menu, play, dead, win, levelclear
+  var levelIndex = 0;
+  var lives = 3;
+  var sessionCoins = 0;
+  var solids = [];   // {x,y,w,h}
+  var spikes = [];   // {x,y,w,h}
+  var gems = [];     // {x,y,got}
+  var enemies = [];  // {x,y,w,h,dir,minx,maxx,vy}
+  var flag = null;   // {x,y}
+  var worldW = 0, worldH = 0;
+  var camX = 0, camY = 0;
+  var particles = [];
+
+  var player = {
+    x:0, y:0, w:26, h:34, vx:0, vy:0,
+    onGround:false, jumps:0, face:1,
+    coyote:0, jumpBuf:0, anim:0, dead:false
+  };
+
+  var keys = { left:false, right:false };
+  var jumpQueued = false;
+
+  // physics
+  var GRAV = 0.9, MOVE = 0.9, FRICTION = 0.8, MAXVX = 6.2, JUMP = 15.2, MAXFALL = 18;
+
+  function parseLevel(idx){
+    var map = LEVELS[idx];
+    solids = []; spikes = []; gems = []; enemies = []; flag = null; particles = [];
+    worldW = 0; worldH = map.length * TS;
+    for (var r=0;r<map.length;r++){
+      var row = map[r];
+      if (row.length*TS > worldW) worldW = row.length*TS;
+      for (var c=0;c<row.length;c++){
+        var ch = row[c];
+        var x = c*TS, y = r*TS;
+        if (ch==='#'){ solids.push({x:x,y:y,w:TS,h:TS,t:'ground'}); }
+        else if (ch==='='){ solids.push({x:x,y:y+TS*0.55,w:TS,h:TS*0.45,t:'plat'}); }
+        else if (ch==='C'){ gems.push({x:x+TS/2, y:y+TS/2, got:false, ph:c*0.4}); }
+        else if (ch==='S'){ spikes.push({x:x, y:y+TS*0.55, w:TS, h:TS*0.45}); }
+        else if (ch==='E'){ enemies.push({x:x+6, y:y+4, w:TS-12, h:TS-6, dir:1, vy:0, minx:x-TS*2.5, maxx:x+TS*2.5, anim:0}); }
+        else if (ch==='P'){ player.x=x; player.y=y; }
+        else if (ch==='F'){ flag={x:x+TS/2, y:y, h:TS*1.6}; }
+      }
+    }
+    player.vx=0; player.vy=0; player.jumps=0; player.dead=false; player.onGround=false;
+    camX=0; camY=0;
+  }
+
+  function startGame(){
+    levelIndex = 0; lives = 3; sessionCoins = 0;
+    document.getElementById('overlay').style.display='none';
+    document.getElementById('controls').classList.add('visible');
+    parseLevel(levelIndex);
+    state='play';
+    updHud();
+    requestAnimationFrame(loop);
+  }
+
+  function nextLevel(){
+    levelIndex++;
+    if (levelIndex >= LEVELS.length){ winGame(); return; }
+    parseLevel(levelIndex);
+    state='play';
+    updHud();
+  }
+
+  function loseLife(){
+    lives--;
+    spawnParticles(player.x+player.w/2, player.y+player.h/2, curSkin().body, 18);
+    if (lives<=0){ deadGame(); return; }
+    // respawn at level start
+    var saveLvl = levelIndex;
+    parseLevel(saveLvl);
+    state='play';
+    updHud();
+  }
+
+  function endRewards(){
+    coins += sessionCoins;
+    lsSet('plat_coins', coins);
+    if (sessionCoins > best){ best = sessionCoins; lsSet('plat_best', best); }
+  }
+
+  function deadGame(){
+    endRewards();
+    state='dead';
+    showOverlay('ИГРА<br>ОКОНЧЕНА', '#ff4df0', 'ТЫ ПРОШЁЛ '+levelIndex+' УР.');
+  }
+  function winGame(){
+    endRewards();
+    state='win';
+    showOverlay('ПОБЕДА!', '#aaff00', 'ВСЕ УРОВНИ ПРОЙДЕНЫ!');
+  }
+
+  function showOverlay(title, color, scoreText){
+    var ov = document.getElementById('overlay');
+    ov.style.display='flex';
+    document.getElementById('controls').classList.remove('visible');
+    var t = document.getElementById('ov-title');
+    t.innerHTML = title;
+    t.style.color = color;
+    t.style.textShadow = '0 0 18px '+color+', 0 0 48px '+color;
+    document.getElementById('ov-sub').textContent = 'ПЛАТФОРМЕР';
+    var sc = document.getElementById('ov-score');
+    sc.style.display='block';
+    sc.textContent = scoreText;
+    document.getElementById('ov-best').textContent = 'РЕКОРД ЗА ЗАБЕГ: '+best+' 🪙';
+    document.getElementById('ov-coins').textContent = coins;
+    document.getElementById('start-btn').textContent = 'ИГРАТЬ СНОВА';
+    document.getElementById('ov-hint').innerHTML = 'СОБИРАЙ МОНЕТЫ • ДОБЕРИСЬ ДО ФЛАГА<br>◄ ► ХОДЬБА • ▲ ПРЫЖОК (ДВОЙНОЙ!)';
+  }
+
+  function updHud(){
+    document.getElementById('lvl-val').textContent = (levelIndex+1);
+    document.getElementById('gem-val').textContent = sessionCoins;
+    document.getElementById('life-val').textContent = lives;
+    document.getElementById('coins-val').textContent = coins;
+    document.getElementById('ov-coins').textContent = coins;
+  }
+
+  // ---------- particles ----------
+  function spawnParticles(x,y,color,n){
+    for (var i=0;i<n;i++){
+      var a = Math.random()*Math.PI*2, s = 1+Math.random()*4;
+      particles.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-2,life:1,color:color});
+    }
+  }
+
+  // ---------- collision ----------
+  function aabb(a,b){ return a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y; }
+
+  function physics(){
+    var p = player;
+    // horizontal input
+    if (keys.left){ p.vx -= MOVE; p.face=-1; }
+    if (keys.right){ p.vx += MOVE; p.face=1; }
+    if (!keys.left && !keys.right) p.vx *= FRICTION;
+    if (p.vx > MAXVX) p.vx = MAXVX;
+    if (p.vx < -MAXVX) p.vx = -MAXVX;
+    if (Math.abs(p.vx) < 0.05) p.vx = 0;
+
+    // coyote + jump buffer
+    if (p.onGround){ p.coyote = 7; } else if (p.coyote>0){ p.coyote--; }
+    if (jumpQueued){ p.jumpBuf = 7; jumpQueued=false; }
+    else if (p.jumpBuf>0){ p.jumpBuf--; }
+
+    if (p.jumpBuf>0){
+      if (p.coyote>0 || p.jumps>0){
+        // first jump from ground/coyote, or air jump (double)
+        if (p.coyote>0){ p.vy = -JUMP; p.jumps=1; p.coyote=0; }
+        else if (p.jumps>0){ p.vy = -JUMP*0.92; p.jumps=0; spawnParticles(p.x+p.w/2,p.y+p.h,curSkin().glow,8); }
+        p.jumpBuf=0;
+      }
+    }
+
+    // gravity
+    p.vy += GRAV;
+    if (p.vy > MAXFALL) p.vy = MAXFALL;
+
+    // move X then resolve
+    p.x += p.vx;
+    for (var i=0;i<solids.length;i++){
+      var s = solids[i];
+      if (aabb(p,s)){
+        if (s.t==='plat') continue; // platforms only collide vertically
+        if (p.vx>0){ p.x = s.x - p.w; p.vx=0; }
+        else if (p.vx<0){ p.x = s.x+s.w; p.vx=0; }
+      }
+    }
+
+    // move Y then resolve
+    p.onGround=false;
+    p.y += p.vy;
+    for (var j=0;j<solids.length;j++){
+      var g = solids[j];
+      if (aabb(p,g)){
+        if (g.t==='plat'){
+          // only land if falling and previous bottom above platform top
+          if (p.vy>0 && (p.y+p.h - p.vy) <= g.y+2){
+            p.y = g.y - p.h; p.vy=0; p.onGround=true; p.jumps=1;
+          }
+          continue;
+        }
+        if (p.vy>0){ p.y = g.y - p.h; p.vy=0; p.onGround=true; p.jumps=1; }
+        else if (p.vy<0){ p.y = g.y+g.h; p.vy=0; }
+      }
+    }
+
+    // world bounds
+    if (p.x < 0) p.x = 0;
+    if (p.x+p.w > worldW) p.x = worldW-p.w;
+
+    // fell off world
+    if (p.y > worldH + 80){ loseLife(); return; }
+
+    // spikes
+    for (var k=0;k<spikes.length;k++){ if (aabb(p,spikes[k])){ loseLife(); return; } }
+
+    // enemies
+    for (var e=0;e<enemies.length;e++){
+      var en = enemies[e];
+      if (aabb(p, en)){
+        // stomp if coming from above
+        if (p.vy>0 && (p.y+p.h - p.vy) <= en.y+10){
+          spawnParticles(en.x+en.w/2, en.y+en.h/2, '#ff4df0', 14);
+          enemies.splice(e,1); e--;
+          p.vy = -JUMP*0.6; p.jumps=1;
+          sessionCoins += 5; updHud();
+          continue;
+        } else {
+          loseLife(); return;
+        }
+      }
+    }
+
+    // gems
+    for (var c=0;c<gems.length;c++){
+      var gm = gems[c];
+      if (gm.got) continue;
+      var dx = (p.x+p.w/2) - gm.x, dy=(p.y+p.h/2) - gm.y;
+      if (dx*dx+dy*dy < 26*26){
+        gm.got=true; sessionCoins += 2; updHud();
+        spawnParticles(gm.x, gm.y, '#ffcc44', 8);
+      }
+    }
+
+    // flag
+    if (flag){
+      if (p.x+p.w > flag.x-14 && p.x < flag.x+14 && p.y+p.h > flag.y-flag.h && p.y < flag.y+TS){
+        levelClear();
+      }
+    }
+
+    // anim
+    p.anim += Math.abs(p.vx)*0.04 + 0.02;
+  }
+
+  function levelClear(){
+    sessionCoins += 25; // level bonus
+    spawnParticles(flag.x, flag.y-20, '#aaff00', 26);
+    state='levelclear';
+    var t = setTimeout(function(){ nextLevel(); }, 700);
+  }
+
+  function updateEnemies(){
+    for (var i=0;i<enemies.length;i++){
+      var en = enemies[i];
+      en.x += en.dir*1.5;
+      if (en.x < en.minx){ en.x=en.minx; en.dir=1; }
+      if (en.x > en.maxx){ en.x=en.maxx; en.dir=-1; }
+      // simple gravity so they sit on ground
+      en.vy += GRAV; if (en.vy>MAXFALL) en.vy=MAXFALL;
+      en.y += en.vy;
+      for (var j=0;j<solids.length;j++){
+        var g=solids[j];
+        if (aabb(en,g)){
+          if (g.t==='plat'){ if (en.vy>0 && (en.y+en.h-en.vy)<=g.y+2){ en.y=g.y-en.h; en.vy=0; } continue; }
+          if (en.vy>0){ en.y=g.y-en.h; en.vy=0; }
+        }
+      }
+      en.anim += 0.15;
+    }
+  }
+
+  function updateParticles(){
+    for (var i=0;i<particles.length;i++){
+      var pt=particles[i];
+      pt.x+=pt.vx; pt.y+=pt.vy; pt.vy+=0.35; pt.life-=0.03;
+      if (pt.life<=0){ particles.splice(i,1); i--; }
+    }
+  }
+
+  function updateCamera(){
+    var tx = player.x + player.w/2 - VW/2;
+    var ty = player.y + player.h/2 - VH*0.58;
+    camX += (tx-camX)*0.12;
+    camY += (ty-camY)*0.12;
+    if (camX < 0) camX=0;
+    if (camX > worldW-VW) camX = Math.max(0, worldW-VW);
+    if (camY < 0) camY=0;
+    if (camY > worldH-VH) camY = Math.max(0, worldH-VH);
+  }
+
+  // ---------- rendering ----------
+  var bgStars = [];
+  (function initStars(){ for (var i=0;i<60;i++){ bgStars.push({x:Math.random(),y:Math.random(),s:Math.random()*1.6+0.4,t:Math.random()}); } })();
+
+  function draw(){
+    ctx.save();
+    ctx.scale(DPR,DPR);
+    // background gradient
+    var grad = ctx.createLinearGradient(0,0,0,VH);
+    grad.addColorStop(0,'#0a0330');
+    grad.addColorStop(0.6,'#10063e');
+    grad.addColorStop(1,'#1a0840');
+    ctx.fillStyle=grad;
+    ctx.fillRect(0,0,VW,VH);
+
+    // parallax stars
+    for (var i=0;i<bgStars.length;i++){
+      var st=bgStars[i];
+      var sx=(st.x*VW - camX*0.25); sx=((sx%VW)+VW)%VW;
+      var sy=(st.y*VH - camY*0.15); sy=((sy%VH)+VH)%VH;
+      ctx.globalAlpha = 0.35 + Math.sin((st.t+ (Date.now?0:0))*6.28)*0.0 + 0.4*st.t;
+      ctx.fillStyle = i%5===0 ? '#ff4df0' : '#6a5ad0';
+      ctx.fillRect(sx,sy,st.s,st.s);
+    }
+    ctx.globalAlpha=1;
+
+    // distant neon grid floor glow
+    ctx.strokeStyle='rgba(80,40,160,0.15)';
+    ctx.lineWidth=1;
+    for (var gx=-(camX%80); gx<VW; gx+=80){ ctx.beginPath(); ctx.moveTo(gx,0); ctx.lineTo(gx,VH); ctx.stroke(); }
+
+    ctx.translate(-camX,-camY);
+
+    // solids
+    for (var s=0;s<solids.length;s++){
+      var b=solids[s];
+      if (b.x+b.w < camX-40 || b.x > camX+VW+40) continue;
+      if (b.t==='plat'){
+        ctx.fillStyle='#2a1466';
+        ctx.fillRect(b.x,b.y,b.w,b.h);
+        ctx.fillStyle='#7a3aff';
+        ctx.fillRect(b.x,b.y,b.w,4);
+        ctx.fillStyle='rgba(122,58,255,0.25)';
+        ctx.fillRect(b.x,b.y-3,b.w,3);
+      } else {
+        ctx.fillStyle='#160a3a';
+        ctx.fillRect(b.x,b.y,b.w,b.h);
+        ctx.fillStyle='#3a1a80';
+        ctx.fillRect(b.x,b.y,b.w,4);
+        ctx.strokeStyle='rgba(122,58,255,0.4)';
+        ctx.lineWidth=1;
+        ctx.strokeRect(b.x+0.5,b.y+0.5,b.w-1,b.h-1);
+      }
+    }
+
+    // spikes
+    for (var sp=0;sp<spikes.length;sp++){
+      var k=spikes[sp];
+      if (k.x+k.w < camX-40 || k.x > camX+VW+40) continue;
+      ctx.fillStyle='#ff2a6a';
+      ctx.shadowColor='rgba(255,42,106,0.7)'; ctx.shadowBlur=8;
+      var n=3, sw=k.w/n;
+      for (var t=0;t<n;t++){
+        ctx.beginPath();
+        ctx.moveTo(k.x+t*sw, k.y+k.h);
+        ctx.lineTo(k.x+t*sw+sw/2, k.y);
+        ctx.lineTo(k.x+t*sw+sw, k.y+k.h);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.shadowBlur=0;
+    }
+
+    // gems
+    var tphase = player.anim;
+    for (var c=0;c<gems.length;c++){
+      var gm=gems[c]; if (gm.got) continue;
+      if (gm.x < camX-40 || gm.x > camX+VW+40) continue;
+      var bob = Math.sin(tphase*2 + gm.ph)*4;
+      ctx.save();
+      ctx.translate(gm.x, gm.y+bob);
+      ctx.rotate(tphase*0.6 + gm.ph);
+      ctx.fillStyle='#ffcc44';
+      ctx.shadowColor='rgba(255,204,68,0.8)'; ctx.shadowBlur=12;
+      ctx.beginPath();
+      ctx.moveTo(0,-9); ctx.lineTo(7,0); ctx.lineTo(0,9); ctx.lineTo(-7,0); ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle='#fff6cc';
+      ctx.beginPath(); ctx.moveTo(0,-9); ctx.lineTo(3,0); ctx.lineTo(0,4); ctx.lineTo(-3,0); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      ctx.shadowBlur=0;
+    }
+
+    // enemies
+    for (var e=0;e<enemies.length;e++){
+      var en=enemies[e];
+      if (en.x+en.w < camX-40 || en.x > camX+VW+40) continue;
+      var sq = Math.sin(en.anim)*2;
+      ctx.fillStyle='#ff2a6a';
+      ctx.shadowColor='rgba(255,42,106,0.6)'; ctx.shadowBlur=10;
+      roundRect(en.x, en.y+sq, en.w, en.h-sq, 6); ctx.fill();
+      ctx.shadowBlur=0;
+      // eyes
+      ctx.fillStyle='#fff';
+      var ex = en.dir>0?en.x+en.w-12:en.x+6;
+      ctx.fillRect(ex,en.y+8+sq,5,6);
+      ctx.fillStyle='#07021a';
+      ctx.fillRect(ex+(en.dir>0?2:1),en.y+10+sq,2,3);
+      // angry mouth
+      ctx.fillStyle='#2a0010';
+      ctx.fillRect(en.x+6,en.y+en.h-9,en.w-12,3);
+    }
+
+    // flag
+    if (flag){
+      ctx.strokeStyle='#888'; ctx.lineWidth=3;
+      ctx.beginPath(); ctx.moveTo(flag.x, flag.y+TS); ctx.lineTo(flag.x, flag.y-flag.h); ctx.stroke();
+      var wave = Math.sin(tphase*3)*4;
+      ctx.fillStyle='#aaff00';
+      ctx.shadowColor='rgba(170,255,0,0.7)'; ctx.shadowBlur=12;
+      ctx.beginPath();
+      ctx.moveTo(flag.x, flag.y-flag.h);
+      ctx.lineTo(flag.x+34+wave, flag.y-flag.h+12);
+      ctx.lineTo(flag.x, flag.y-flag.h+24);
+      ctx.closePath(); ctx.fill();
+      ctx.shadowBlur=0;
+      ctx.fillStyle='#3a1a80';
+      ctx.fillRect(flag.x-10, flag.y+TS-6, 20, 6);
+    }
+
+    // player
+    drawPlayer();
+
+    // particles
+    for (var pi=0;pi<particles.length;pi++){
+      var pt=particles[pi];
+      ctx.globalAlpha=Math.max(0,pt.life);
+      ctx.fillStyle=pt.color;
+      ctx.fillRect(pt.x-2,pt.y-2,4,4);
+    }
+    ctx.globalAlpha=1;
+
+    ctx.restore();
+  }
+
+  function drawPlayer(){
+    var p=player, sk=curSkin();
+    var squash = p.onGround ? (1 + Math.sin(p.anim*2)*0.04*Math.min(1,Math.abs(p.vx)/3)) : 1;
+    var sh = p.h*(p.vy<-2?1.08:(p.vy>6?0.92:squash));
+    var sw = p.w*(2-(sh/p.h));
+    var px = p.x+(p.w-sw)/2, py=p.y+(p.h-sh);
+    ctx.save();
+    ctx.shadowColor=sk.glow; ctx.shadowBlur=16;
+    ctx.fillStyle=sk.body;
+    roundRect(px,py,sw,sh,7); ctx.fill();
+    ctx.shadowBlur=0;
+    // inner shine
+    ctx.fillStyle='rgba(255,255,255,0.25)';
+    roundRect(px+3,py+3,sw*0.4,sh*0.3,4); ctx.fill();
+    // eyes
+    ctx.fillStyle=sk.eye;
+    var eo = p.face>0? sw*0.5 : sw*0.18;
+    ctx.fillRect(px+eo, py+sh*0.28, 5,7);
+    ctx.fillRect(px+eo+8, py+sh*0.28, 5,7);
+    ctx.restore();
+  }
+
+  function roundRect(x,y,w,h,r){
+    if (w<2*r) r=w/2; if (h<2*r) r=h/2;
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);
+    ctx.arcTo(x+w,y,x+w,y+h,r);
+    ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r);
+    ctx.arcTo(x,y,x+w,y,r);
+    ctx.closePath();
+  }
+
+  // ---------- main loop ----------
+  var lastT = 0;
+  function loop(ts){
+    if (state==='play'){
+      physics();
+      if (state==='play'){ updateEnemies(); updateParticles(); updateCamera(); }
+    } else if (state==='levelclear'){
+      updateParticles();
+    }
+    draw();
+    if (state==='play' || state==='levelclear'){
+      requestAnimationFrame(loop);
+    }
+  }
+
+  // ---------- input ----------
+  function press(el, on, off){
+    el.addEventListener('touchstart', function(e){ e.preventDefault(); on(); }, {passive:false});
+    el.addEventListener('touchend', function(e){ e.preventDefault(); off&&off(); }, {passive:false});
+    el.addEventListener('touchcancel', function(e){ e.preventDefault(); off&&off(); }, {passive:false});
+    el.addEventListener('mousedown', function(e){ e.preventDefault(); on(); });
+    el.addEventListener('mouseup', function(e){ e.preventDefault(); off&&off(); });
+    el.addEventListener('mouseleave', function(){ off&&off(); });
+  }
+  press(document.getElementById('btn-left'), function(){ keys.left=true; }, function(){ keys.left=false; });
+  press(document.getElementById('btn-right'), function(){ keys.right=true; }, function(){ keys.right=false; });
+  press(document.getElementById('btn-jump'), function(){ jumpQueued=true; });
+
+  document.addEventListener('keydown', function(e){
+    if (e.repeat) return;
+    var k=e.key.toLowerCase();
+    if (k==='arrowleft'||k==='a') keys.left=true;
+    if (k==='arrowright'||k==='d') keys.right=true;
+    if (k==='arrowup'||k==='w'||k===' '){ jumpQueued=true; e.preventDefault(); }
+    if (state!=='play' && (k===' '||k==='enter')){ if (state==='menu'||state==='dead'||state==='win') startGame(); }
+  });
+  document.addEventListener('keyup', function(e){
+    var k=e.key.toLowerCase();
+    if (k==='arrowleft'||k==='a') keys.left=false;
+    if (k==='arrowright'||k==='d') keys.right=false;
+  });
+
+  document.getElementById('start-btn').addEventListener('click', startGame);
+
+  // ---------- shop ----------
+  var shopEl = document.getElementById('shop');
+  function toast(msg){
+    var t=document.getElementById('toast');
+    t.textContent=msg; t.classList.add('show');
+    clearTimeout(t._t); t._t=setTimeout(function(){ t.classList.remove('show'); }, 1400);
+  }
+  function buildShop(){
+    document.getElementById('shop-coins-val').textContent=coins;
+    var list=document.getElementById('shop-list');
+    list.innerHTML='';
+    SKINS.forEach(function(sk){
+      var owned = ownedSkins.indexOf(sk.id)>=0;
+      var active = activeSkin===sk.id;
+      var item=document.createElement('div');
+      item.className='shop-item'+(active?' active':'');
+      var cv=document.createElement('canvas'); cv.width=92; cv.height=92;
+      var cx=cv.getContext('2d');
+      cx.fillStyle='#07021a'; cx.fillRect(0,0,92,92);
+      cx.shadowColor=sk.glow; cx.shadowBlur=14; cx.fillStyle=sk.body;
+      cx.beginPath();
+      var rr=14,x=26,y=22,w=40,h=48;
+      cx.moveTo(x+rr,y); cx.arcTo(x+w,y,x+w,y+h,rr); cx.arcTo(x+w,y+h,x,y+h,rr); cx.arcTo(x,y+h,x,y,rr); cx.arcTo(x,y,x+w,y,rr); cx.closePath(); cx.fill();
+      cx.shadowBlur=0; cx.fillStyle=sk.eye;
+      cx.fillRect(x+22,y+16,7,10); cx.fillRect(x+31,y+16,7,10);
+      var info=document.createElement('div'); info.className='shop-info';
+      var nm=document.createElement('div'); nm.className='shop-name'; nm.textContent=sk.name;
+      var pr=document.createElement('div'); pr.className='shop-price';
+      pr.textContent = owned ? (active?'АКТИВЕН':'КУПЛЕНО') : ('🪙 '+sk.price);
+      info.appendChild(nm); info.appendChild(pr);
+      var act=document.createElement('button'); act.className='shop-act';
+      if (active){ act.textContent='АКТИВЕН'; act.classList.add('locked'); }
+      else if (owned){ act.textContent='ВЫБРАТЬ'; act.onclick=function(){ activeSkin=sk.id; lsSet('plat_skin',sk.id); buildShop(); }; }
+      else { act.textContent='КУПИТЬ'; act.classList.add('buy');
+        act.onclick=function(){
+          if (coins>=sk.price){ coins-=sk.price; lsSet('plat_coins',coins); ownedSkins.push(sk.id); lsSet('plat_owned',JSON.stringify(ownedSkins)); activeSkin=sk.id; lsSet('plat_skin',sk.id); updHud(); buildShop(); toast('СКИН КУПЛЕН!'); }
+          else { toast('НЕ ХВАТАЕТ МОНЕТ'); }
+        };
+      }
+      item.appendChild(cv); item.appendChild(info); item.appendChild(act);
+      list.appendChild(item);
+    });
+  }
+  document.getElementById('shop-ov-btn').addEventListener('click', function(){ buildShop(); shopEl.classList.add('open'); });
+  document.getElementById('shop-close').addEventListener('click', function(){ shopEl.classList.remove('open'); });
+
+  // ---------- boot ----------
+  window.addEventListener('resize', function(){ fitCanvas(); if (state!=='play'&&state!=='levelclear') draw(); });
+  fitCanvas();
+  updHud();
+  // draw a static menu frame
+  parseLevel(0);
+  draw();
+})();
+</script>
+</body>
+</html>
